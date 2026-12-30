@@ -171,6 +171,10 @@ details summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px}
 .rev .y{font-weight:900;color:#a31f35}
 .prep .on{display:flex;align-items:center;gap:8px;min-height:44px}.on input{width:22px;height:22px}
 @media(max-width:640px){.rev article{grid-template-columns:minmax(0,1fr)}}
+/* ---------- hints ---------- */
+.hint:empty{display:none}.hint{display:grid;gap:10px}
+.hint p{margin:0;background:var(--pop);color:#0a2226;border-radius:16px;padding:.55em .9em;font-weight:700;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both;justify-self:start;max-width:100%}
+.tv .hint p{font-size:clamp(18px,2.1vw,40px)}.hint b{font-weight:900;margin-right:.35em}
 /* ---------- top-liste på telefonen ---------- */
 .join2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .ll{display:flex;flex-wrap:wrap;gap:8px}.ll button{background:var(--ink);color:#0a2226;min-height:44px;padding:8px 14px;border-radius:99px;overflow-wrap:anywhere;text-align:left}.ll i{font-style:normal;margin-left:8px;opacity:.6}
@@ -185,8 +189,8 @@ details summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px}
 .ret details[open] summary::after{content:"Luk"}
 .ret summary span{flex:1}.ret summary small{color:#a31f35;font-size:14px;text-align:right}
 .ret details .f{padding:4px 18px 20px}
-.ret textarea,.ret select,.prep input[type=number]{width:100%;font:inherit;font-size:17px;font-weight:500;background:#f7f1e3;color:#14262a;border:0;border-radius:14px;padding:10px 14px;min-height:46px;resize:vertical}
-.ret textarea:focus-visible,.ret select:focus-visible,.ret summary:focus-visible{outline:4px solid #b5283e;outline-offset:2px}
+.prep textarea,.ret select,.prep input[type=number]{width:100%;font:inherit;font-size:17px;font-weight:500;background:#f7f1e3;color:#14262a;border:0;border-radius:14px;padding:10px 14px;min-height:46px;resize:vertical}
+.prep textarea:focus-visible,.ret select:focus-visible,.ret summary:focus-visible{outline:4px solid #b5283e;outline-offset:2px}
 .ret fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}.ret legend{font-weight:700;font-size:15px;padding:0 0 6px}
 .ov{display:flex;align-items:center;gap:12px}.ov input[type=radio]{width:24px;height:24px;flex:none;accent-color:#b5283e}.ov b{width:1em}
 .to{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
@@ -388,6 +392,10 @@ function screenApp(){
   return c};
  const list=r=>{const R=ROUNDS[r];return qs(r).filter(q=>!(P.off||{})[q.id]&&!mangel(q,R)).map(full)};
  const cur=()=>list(G.r)[G.i];
+ /* hints: ét pr. linje, vises ét ad gangen, når værten trykker */
+ const hints=q=>String((q&&q.hint)||'').split('\n').map(x=>x.trim()).filter(Boolean),vist=q=>hints(q).slice(0,(G.hint||{})[q.id]||0);
+ const hintHTML=L=>L.map(x=>`<p><b>Hint</b> ${esc(x)}</p>`).join('');
+ const visHint=()=>{const q=cur();if(!q||!['q','lock'].includes(G.phase)||vist(q).length>=hints(q).length)return;G.hint=G.hint||{};G.hint[q.id]=(G.hint[q.id]||0)+1;snd.tone(784,.25);snd.tone(1175,.4,.12);save();sync()};
  /* top-liste: hvert bud tæller for højst ét punkt, og hvert punkt kun én gang. Præcise stavemåder går forud for stavefejl */
  const traef=(q,v)=>{const res=[],L=Array.isArray(v)?v:[];const m=[];L.forEach((b,i)=>{const x=q.acc.findIndex(l=>l.some(w=>norm(w)===norm(b)));m[i]=x});L.forEach((b,i)=>{if(m[i]<0)m[i]=q.acc.findIndex((l,j)=>!m.includes(j)&&hit(b,l));if(m[i]<0)m[i]=q.acc.findIndex(l=>hit(b,l))});m.forEach(x=>{if(x>=0&&!res.includes(x))res.push(x)});return {n:res.length,punkter:res,m}};
  const right=q=>q.k==='mc'?q.o[q.a]:q.k==='num'?fmt(q.a,q.dec)+(q.u?' '+q.u:''):q.k==='order'?q.o.join(' → '):q.acc.map(a=>a[0]).filter(Boolean).join(' · ');
@@ -423,6 +431,7 @@ function screenApp(){
   else if(c.c==='pts'){const q=cur();if(q){(G.ov[q.id]=G.ov[q.id]||{})[a.p]=a.v;if(G.phase==='reveal')G.pts[q.id]=points(q);save();sync()}}
   else if(c.c==='adj'){G.adj[a.p]=(G.adj[a.p]||0)+a.v;save();sync()}
   else if(c.c==='kick'){delete G.players[a.p];(G.ban=G.ban||[]).push(a.p);save();sync()}
+  else if(c.c==='hint')visHint();
   else if(c.c==='replay'&&G.phase==='intro'&&ROUNDS[G.r].gold){lastKey='';sync()}
   else if(c.c==='new')newGame()}
  function newGame(){const names=G.players;G=fresh();G.players=names;save();net.clear();lastKey='';sync()}
@@ -430,11 +439,11 @@ function screenApp(){
  function sync(){const q=['q','lock','reveal'].includes(G.phase)?cur():null,R=ROUNDS[G.r],T=totals();
   if(['q','lock','reveal'].includes(G.phase)&&!q){G.phase='score'}
   const st={ep:G.ep,phase:G.phase,r:G.r,i:G.i,n:list(G.r).length,title:R.t,names:G.players,tot:T};
-  if(q){st.q={id:q.id,k:q.k,t:q.q,u:q.u||'',neg:q.neg||0,ends:G.phase==='q'?G.ends:0};if(q.k==='mc')st.q.o=q.o;if(q.k==='liste')st.q.max=q.acc.length;if(q.k==='order'){st.q.perm=shuffle(q.id,q.o.length);st.q.o=st.q.perm.map(x=>q.o[x])}
+  if(q){st.q={id:q.id,k:q.k,t:q.q,u:q.u||'',neg:q.neg||0,ends:G.phase==='q'?G.ends:0};if(q.k==='mc')st.q.o=q.o;if(q.k==='liste')st.q.max=q.acc.length;if(G.phase!=='reveal')st.q.hint=vist(q);if(q.k==='order'){st.q.perm=shuffle(q.id,q.o.length);st.q.o=st.q.perm.map(x=>q.o[x])}
    if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{};st.max=q.k==='liste'?q.acc.length:top1();if(q.k==='liste')st.li=1;st.hit=exact(q)}}
   net.set('state',st);
   const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,max:top1(),num:q&&q.k==='num'?1:0,li:q&&q.k==='liste'?1:0,ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
-  if(q){const A=G.ans[q.id]||{},pt=points(q);h.q=q.q;h.ans=right(q);h.fact=q.f||'';h.pos=(G.i+1)+' af '+st.n;h.sheet=Object.keys(G.players).map(p=>({p,n:G.players[p],v:show(q,A[p]),s:pt[p]||0}))}
+  if(q){const A=G.ans[q.id]||{},pt=points(q);h.q=q.q;h.ans=right(q);h.fact=q.f||'';h.pos=(G.i+1)+' af '+st.n;if(G.phase!=='reveal'&&hints(q).length)h.hint={l:hints(q),v:vist(q).length};h.sheet=Object.keys(G.players).map(p=>({p,n:G.players[p],v:show(q,A[p]),s:pt[p]||0}))}
   else if(G.phase==='intro'&&!st.n)h.warn=R.img?'Ingen billeder lagt ind endnu.':'Ingen sange lagt ind endnu.';
   net.set('host',h);render()}
 
@@ -442,7 +451,7 @@ function screenApp(){
  const clean=()=>{cancelAnimationFrame(anim);if(fx){fx();fx=null}};
  const bar=x=>`<div class="bar"><span>Runde ${G.r+1} · ${esc(ROUNDS[G.r].t)}</span><span class="sp"></span>${x||''}</div>`;
  const tools=`<div class="tools"><button data-t="rev">Gennemgå spørgsmål</button><button data-t="ret">Ret spørgsmål</button><button data-t="prep">Klargør billeder og sange</button><button data-t="host">Vært</button><button data-t="fs">Fuld skærm</button><button data-t="back">Tilbage</button><button data-t="next">Næste</button></div>`;
- function render(){$('#pvb')?.remove();if(G.pv){const b=document.createElement('div');b.id='pvb';b.innerHTML='<b>Prøvevisning</b><button data-p="b">Tilbage</button><button data-p="n">Næste</button><button data-p="o">Til oversigten</button>';b.onclick=e=>{const p=e.target.dataset.p;e.target.blur();if(p==='n')next();else if(p==='b')back();else if(p==='o')pvRet?edit(pvRet.r,pvRet.id):review({r:G.r})};document.body.append(b)}
+ function render(){$('#pvb')?.remove();if(G.pv){const b=document.createElement('div');b.id='pvb';b.innerHTML='<b>Prøvevisning</b><button data-p="b">Tilbage</button>'+(['q','lock'].includes(G.phase)&&hints(cur()).length?'<button data-p="h">Vis hint</button>':'')+'<button data-p="n">Næste</button><button data-p="o">Til oversigten</button>';b.onclick=e=>{const p=e.target.dataset.p;e.target.blur();if(p==='n')next();else if(p==='b')back();else if(p==='h')visHint();else if(p==='o')pvRet?edit(pvRet.r,pvRet.id):review({r:G.r})};document.body.append(b)}
   document.body.dataset.r=G.phase==='lobby'||G.phase==='final'?'':G.r;
   const q=['q','lock','reveal'].includes(G.phase)?cur():null,key=[G.ep,G.phase,G.r,G.i].join();
   if(key===lastKey)return patch(q);lastKey=key;clean();him.vis(G.phase,G.r);
@@ -450,7 +459,7 @@ function screenApp(){
   patch(q)}
  function patch(q){
   if(G.phase==='lobby'){const f=$('.folk');if(f)f.innerHTML=Object.values(G.players).map(n=>`<span class="chip">${esc(n)}</span>`).join('')||'<span class="lead">Venter på de første deltagere …</span>';return}
-  if(q){const c=$('#cnt');if(c){const N=Object.keys(G.players).length,A=G.ans[q.id]||{};c.textContent=Object.keys(G.players).filter(p=>A[p]!=null).length+' af '+N+' har svaret'}const e=$('#res');if(e&&G.phase==='reveal')e.innerHTML=results(q)}
+  if(q){const c=$('#cnt');if(c){const N=Object.keys(G.players).length,A=G.ans[q.id]||{};c.textContent=Object.keys(G.players).filter(p=>A[p]!=null).length+' af '+N+' har svaret'}const hb=$('#hint');if(hb&&hb.childElementCount!==vist(q).length)hb.innerHTML=hintHTML(vist(q));const ph=$('#pvb [data-p=h]');if(ph)ph.hidden=vist(q).length>=hints(q).length;const e=$('#res');if(e&&G.phase==='reveal')e.innerHTML=results(q)}
   if(G.phase==='score'||G.phase==='final'){const s=$('.score');if(s)s.innerHTML=rows()}}
  function lobby(){app.innerHTML=`<div class="tv"><div class="stage" style="justify-content:flex-start"><div class="lobby"><div><h1>Nytårsquiz 2026</h1><div class="rlist"><span>Året der gik</span><span>Hvem gemmer sig?</span><span>Talknuseren</span><span>Surpriserunden</span><span>Musikquiz</span></div><div class="folk"></div></div><div class="qr" id="qr"></div></div></div>${tools}</div>`;qrBox($('#qr'),joinUrl(),net.kind==='mq'?`<div class="code">${esc(net.room.toUpperCase())}</div>`:'Scan og vær med');$('.tools').classList.add('on')}
  function intro(){const R=ROUNDS[G.r],n=list(G.r).length;app.innerHTML=`<div class="tv"><div class="stage"><p class="lead pop">Runde ${G.r+1} af 5</p><h1 class="pop" style="font-size:clamp(48px,10vw,210px)">${esc(R.t)}</h1><p class="lead pop">${esc(R.d)}</p>${n?'':`<p class="lead"><b>${R.img?'Billederne mangler. Læg dem ind under Klargør.':'Sangene mangler. Læg dem ind under Klargør.'}</b></p>`}</div>${tools}</div>`}
@@ -465,8 +474,9 @@ function screenApp(){
   if(q.k==='mc')body=`<h2>${esc(q.q)}</h2><div class="opts">${q.o.map((o,i)=>`<div class="opt ${rv?(i===q.a?'ok':'no'):''}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span>${rv?`<span class="who">${who(i)}</span>`:''}</div>`).join('')}</div>`;
   else if(q.k==='liste')body=rv?`<h2 style="font-size:clamp(20px,2.4vw,46px)">${esc(q.q)}</h2><div class="opts top" style="--rk:${Math.ceil(q.acc.length/2)}">${q.acc.map((l,i)=>`<div class="opt ok" style="animation-delay:${i*260}ms"><b>${i+1}</b><span>${esc(l[0])}</span><span class="who">${Object.keys(A).filter(p=>G.players[p]&&traef(q,A[p]).punkter.includes(i)).map(p=>esc(G.players[p])).join(', ')}</span></div>`).join('')}</div>`:`<h2 style="font-size:clamp(34px,5.6vw,112px)">${esc(q.q)}</h2><p class="lead">Skriv op til ${q.acc.length} bud på telefonen. Hvert rigtigt svar giver 1 point.</p>`;
   else if(q.k==='order'){const pm=shuffle(q.id,q.o.length);body=`<h2>${esc(q.q)}</h2><div class="opts">${(rv?q.o:pm.map(x=>q.o[x])).map((o,i)=>`<div class="opt ${rv?'ok':''}"><b>${rv?i+1:'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>`}
-  else if(R.img)body=`<div class="pic"><canvas id="pic"></canvas><div style="display:grid;gap:3vh">${rv?`<div class="answer" style="font-size:clamp(26px,3vw,60px);overflow-wrap:anywhere">${esc(right(q))}</div>`:`<h2>${esc(q.q)}</h2><p class="lead">Skriv navnet på telefonen.</p>`}${rv?`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`:''}</div></div>`;
+  else if(R.img)body=`<div class="pic"><canvas id="pic"></canvas><div style="display:grid;gap:3vh">${rv?`<div class="answer" style="font-size:clamp(26px,3vw,60px);overflow-wrap:anywhere">${esc(right(q))}</div>`:`<h2>${esc(q.q)}</h2><p class="lead">Skriv navnet på telefonen.</p><div id="hint" class="hint"></div>`}${rv?`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`:''}</div></div>`;
   else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">${q.u?`Svar i ${esc(q.u)}. `:''}Tættest på vinder.</p>`:''}`;
+  if(!rv&&!R.img)body+='<div id="hint" class="hint"></div>';
   if(rv&&!R.img)body+=`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`;
   app.innerHTML=`<div class="tv">${bar(`<span id="cnt"></span>${op?'<span class="cnt" id="sec"></span>':G.phase==='lock'?'<span class="cnt">Lukket</span>':''}`)}<div class="stage">${body}${time}</div>${tools}</div>`;
   if(rv)him.svar('.opt.ok,.answer',G.r);
@@ -489,7 +499,7 @@ function screenApp(){
  function prep(){prepOpen=true;const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in"><header><h1>Klargør billeder og sange</h1><button data-x="close">Færdig</button></header>${faner('prep')}
   <p>Alt gemmes i browseren på denne computer. Gør det derfor på den computer og i den browser, der skal være storskærm.</p>
   <h2>Runde 2: billeder fra 2026</h2><p>Find et billede, kopiér det, klik på feltet og sæt ind med Cmd+V eller Ctrl+V. Du kan også trække en fil ind. Klik så på personens ansigt, og justér størrelsen.</p>
-  ${qs(1).map(q=>`<section class="card" data-id="${q.id}"><div class="im"></div><div class="f"><label>Rigtigt svar (flere stavemåder med komma)<input type="text" data-k="txt" id="t-${q.id}" value="${esc(P.txt[q.id]||(q.acc[0]||[]).join(', '))}"></label><label>Sløringens størrelse<input type="range" min="4" max="40" id="z-${q.id}" value="${Math.round((P.zones[q.id]||{r:.13}).r*100)}"></label><a href="https://www.google.com/search?udm=2&q=${encodeURIComponent(soeg(q))}" target="_blank" rel="noopener">Søg billede: ${esc(soeg(q))}</a><div class="mini"><button class="l" data-x="file">Vælg fil</button><button class="l" data-x="del">Fjern billede</button></div></div></section>`).join('')}
+  ${qs(1).map(q=>`<section class="card" data-id="${q.id}"><div class="im"></div><div class="f"><label>Rigtigt svar (flere stavemåder med komma)<input type="text" data-k="txt" id="t-${q.id}" value="${esc(P.txt[q.id]||(q.acc[0]||[]).join(', '))}"></label><label>Hints, ét på hver linje. Du viser dem ét ad gangen fra din telefon.<textarea data-k="hint" id="h-${q.id}" rows="3">${esc(q.hint||'')}</textarea></label><label>Sløringens størrelse<input type="range" min="4" max="40" id="z-${q.id}" value="${Math.round((P.zones[q.id]||{r:.13}).r*100)}"></label><a href="https://www.google.com/search?udm=2&q=${encodeURIComponent(soeg(q))}" target="_blank" rel="noopener">Søg billede: ${esc(soeg(q))}</a><div class="mini"><button class="l" data-x="file">Vælg fil</button><button class="l" data-x="del">Fjern billede</button></div></div></section>`).join('')}
   <h2>Runde 4: lyden, når raketten springer</h2><p>Raketten springer med et brag. Du kan bruge din egen lydfil i stedet, for eksempel en optagelse fra stadion.</p>
   <div class="card" style="grid-template-columns:minmax(0,1fr)"><p id="kst" role="status"></p><div class="mini" style="align-items:end"><button data-x="kplay">Afspil lyden</button><button class="l" data-x="kfil">Vælg lydfil</button><button class="l" data-x="kdel">Brug braget igen</button><label>Start i filen (sekunder)<input type="number" id="ks" min="0" step="0.5" value="${LS.get('korstart',0)}" style="background:#f7f1e3;min-height:46px;font-size:17px"></label></div></div>
   <h2>Runde 5: musikquiz</h2><p>Sange uden titel springes over. Musikken afspiller du selv ved siden af.</p>
@@ -511,7 +521,7 @@ function screenApp(){
    else if(e.target.tagName==='CANVAS'){const r=e.target.getBoundingClientRect();P.zones[id].x=(e.clientX-r.left)/r.width;P.zones[id].y=(e.clientY-r.top)/r.height;paint(id);LS.set('prep',P)}
    if(e.target.className==='drop')toast('Klar. Sæt billedet ind med Cmd+V eller Ctrl+V.')});
   fi.addEventListener('change',()=>act&&fi.files[0]&&take(act,fi.files[0]));
-  d.addEventListener('input',e=>{const id=idOf(e);if(!id)return;if(e.target.type==='range'){if(P.zones[id]){P.zones[id].r=e.target.value/100;paint(id)}}else if(e.target.dataset.k==='txt')P.txt[id]=e.target.value;else (P.music[id]=P.music[id]||{})[e.target.dataset.k]=e.target.value;LS.set('prep',P)});
+  d.addEventListener('input',e=>{const id=idOf(e);if(!id)return;if(e.target.type==='range'){if(P.zones[id]){P.zones[id].r=e.target.value/100;paint(id)}}else if(e.target.dataset.k==='txt')P.txt[id]=e.target.value;else if(e.target.dataset.k==='hint'){P.edit=P.edit||{};P.edit[id]={...(P.edit[id]||{}),hint:e.target.value.slice(0,400)}}else (P.music[id]=P.music[id]||{})[e.target.dataset.k]=e.target.value;LS.set('prep',P)});
   d.addEventListener('dragover',e=>e.preventDefault());d.addEventListener('drop',e=>{e.preventDefault();const id=idOf(e);if(id&&e.dataTransfer.files[0])take(id,e.dataTransfer.files[0])});
   const onP=e=>{const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f&&act){e.preventDefault();take(act,f)}else if(f)toast('Klik først på det felt, billedet skal ind i')};addEventListener('paste',onP)}
 
@@ -547,7 +557,7 @@ function screenApp(){
     :q.k==='liste'?`<label>Listen. Én linje pr. svar. Skriv andre godkendte ord med komma efter.<textarea data-f="lis" rows="10">${esc(q.acc.map(l=>l.join(', ')).join('\n'))}</textarea></label>`
     :inp('acc','Rigtigt svar. Skriv flere godkendte stavemåder med komma imellem.',P.txt[q.id]||(q.acc[0]||[]).join(', '));
    return `<div class="f">${im?'':`<div class="to"><label>Type<select data-f="k">${[['mc','Multiple choice'],['num','Tal, tættest på vinder'],['text','Fritekst'],['order','Rækkefølge'],['liste','Top-liste, 1 point pr. rigtigt']].map(([k,t])=>`<option value="${k}" ${q.k===k?'selected':''}>${t}</option>`).join('')}</select></label>`}<label>Sekunder til at svare<input type="number" data-f="s" min="5" max="300" value="${q.s}"></label>${im?'':'</div>'}
-    <label>Spørgsmål<textarea data-f="q" rows="2">${esc(q.q)}</textarea></label>${svar}<label>Tekst, der vises sammen med svaret (kan være tom)<textarea data-f="f" rows="2">${esc(full(q).f||'')}</textarea></label>
+    <label>Spørgsmål<textarea data-f="q" rows="2">${esc(q.q)}</textarea></label>${svar}<label>Hints, ét på hver linje (kan være tom). Du viser dem ét ad gangen fra din telefon.<textarea data-f="hint" rows="2">${esc(q.hint||'')}</textarea></label><label>Tekst, der vises sammen med svaret (kan være tom)<textarea data-f="f" rows="2">${esc(full(q).f||'')}</textarea></label>
     <label class="on"><input type="checkbox" data-f="on" ${P.off[q.id]?'':'checked'}> Med i quizzen</label>
     <div class="mini"><button data-x="see">Se på skærmen</button><button class="l" data-x="op">Flyt op</button><button class="l" data-x="ned">Flyt ned</button>${im?'<button class="l" data-tab="prep">Skift billede</button>':''}${q.ny?'<button class="l" data-x="slet">Slet spørgsmålet</button>':'<button class="l" data-x="org">Gendan det oprindelige</button>'}</div></div>`};
   const draw=(op)=>{const R=ROUNDS[r];$('#rr',d).innerHTML=ROUNDS.map((x,i)=>`<button class="${i===r?'':'l'}" data-x="r" data-r="${i}" ${i===r?'aria-current="true"':''}>${i+1}. ${esc(x.t)}</button>`).join('');
@@ -578,7 +588,7 @@ function screenApp(){
  function hostBox(){const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in" style="max-width:520px;text-align:center"><h1>Værtens telefon</h1><div class="qr" style="margin:0 auto;background:#fff"></div><p>${net.kind==='mq'?'Scan med din egen iPhone, før gæsterne kommer. Koden giver adgang til svar og fjernbetjening.':'Åbn quizzen på din iPhone med samme Claude-konto, og vælg Vært.'}</p><button data-x="close">Luk</button></div>`;document.body.append(d);qrBox($('.qr',d),hostUrl(),'');$('button',d).onclick=()=>d.remove()}
 
  app.addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;snd.on();e.target.blur();if(t==='next')next();else if(t==='back')back();else if(t==='prep')prep();else if(t==='rev')review();else if(t==='ret')edit();else if(t==='host')hostBox();else if(t==='fs'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fuld skærm er ikke tilladt her. Brug browserens egen.'))}catch(x){}}});
- addEventListener('keydown',e=>{if(prepOpen||/INPUT|BUTTON/.test(e.target.tagName)||$('.prep'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft')back()});
+ addEventListener('keydown',e=>{if(prepOpen||/INPUT|BUTTON/.test(e.target.tagName)||$('.prep'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft')back();else if(e.key==='h'||e.key==='H')visHint()});
 
  let tt;const wake=()=>{const e=$('.tools');if(!e)return;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{const x=$('.tools');if(x&&G.phase!=='lobby')x.classList.remove('on')},2500)};addEventListener('mousemove',wake);
  let seen=null;
@@ -720,6 +730,7 @@ function hostApp(){awake();let H=null,log=[],got=false,busy='';
   app.innerHTML=`<div class="ph"><header><span>${H.phase==='lobby'||H.phase==='final'?'Nytårsquiz':`Runde ${H.r+1}: ${esc(H.title)}`}</span><span id="hs">${esc(H.pos||'')}</span></header>
   ${H.q?`<div class="hq"><p>${esc(H.q)}</p><p class="a">${esc(H.ans)}</p>${H.fact?`<p>${esc(H.fact)}</p>`:''}</div>`:`<h1>${H.phase==='lobby'?'Klar til start':H.phase==='score'?'Stillingen vises':H.phase==='final'?'Quizzen er slut':esc(H.title)}</h1>`}
   ${H.warn?`<p><b>${esc(H.warn)}</b></p>`:''}${grade}
+  ${H.hint?`<div class="hq"><p><b>Hint ${H.hint.v} af ${H.hint.l.length} vist</b></p>${H.hint.l.map((x,i)=>`<p ${i<H.hint.v?'':'style="opacity:.65"'}>${i<H.hint.v?'✓ ':''}${esc(x)}</p>`).join('')}${H.hint.v<H.hint.l.length?`<button class="main" data-c="hint">${H.hint.v?'Vis næste hint':'Vis hint'}</button>`:''}</div>`:''}
   <div class="mini">${H.phase==='q'?'<button data-c="time">+15 sekunder</button>':''}${H.phase==='intro'&&H.gold?'<button data-c="replay">Affyr raketten igen</button>':''}</div>
   <details id="dp"><summary>Deltagere og point (${H.rank.length})</summary><div class="sheet">${H.rank.map(x=>`<div class="row"><div><strong>${esc(x.n)}</strong><small>${x.s} point</small></div><div class="adj"><button data-c="adj" data-p="${esc(x.p)}" data-v="-1" aria-label="Træk 1 point fra ${esc(x.n)}">−1</button><button data-c="adj" data-p="${esc(x.p)}" data-v="1" aria-label="Giv ${esc(x.n)} 1 point">+1</button><button data-c="kick" data-p="${esc(x.p)}" aria-label="Fjern ${esc(x.n)}">Fjern</button></div></div>`).join('')}</div><p><button data-c="new">Start helt forfra</button></p></details>
   <div style="flex:1"></div><div class="dock"><button data-c="back" ${H.back?'':'disabled'} aria-label="Et trin tilbage">←</button><button class="main" data-c="next" ${H.phase==='final'?'disabled':''}>${esc(H.next)}</button></div></div>`;
@@ -745,7 +756,7 @@ function playerApp(){awake();const him=Himmel(false);let pend=null,S=null,me=LS.
  const put=(v,msg)=>{D.a=D.a||{};D.a[S.q.id]=v;LS.set('ans',D);send();const s=$('#sent');if(s)s.textContent=msg||'Svaret er sendt. Du kan rette, til der lukkes.'};
  function draw(){if(!me){if(!$('#jf'))join();return}if(!S){key='';return page(`<div class="mid"><h1>Hej ${esc(me.name)}</h1><p>Venter på storskærmen …</p></div>`)}
   document.body.dataset.r=S.phase==='lobby'||S.phase==='final'?'':S.r;
-  const k=[S.ep,S.phase,S.r,S.i,S.phase==='reveal'||S.phase==='score'||S.phase==='final'?JSON.stringify([S.pts,S.tot]):''].join();if(k===key){const h=$('.ph header');if(h)h.outerHTML=head();return}key=k;him.vis(S.phase,S.r);
+  const k=[S.ep,S.phase,S.r,S.i,S.phase==='reveal'||S.phase==='score'||S.phase==='final'?JSON.stringify([S.pts,S.tot]):''].join();const hv=()=>{const e=$('#hint'),L=(S.q&&S.q.hint)||[];if(e&&e.childElementCount!==L.length)e.innerHTML=L.map(x=>`<p><b>Hint</b> ${esc(x)}</p>`).join('')};if(k===key){const h=$('.ph header');if(h)h.outerHTML=head();hv();return}key=k;him.vis(S.phase,S.r);
   const a=(D.a||{})[S.q&&S.q.id];
   if(S.phase==='lobby')return page(head()+`<div class="mid"><h1>Du er med</h1><p>Læg telefonen frem, og hold øje med skærmen.</p><button id="nn">Ret navn</button></div>`),$('#nn').onclick=join;
   if(S.phase==='intro')return page(head()+`<div class="mid"><h1>${S.r===3?'Kig op på skærmen':esc(S.title)}</h1><p>${S.r===3?'Nu sker der noget.':'Runde '+(S.r+1)+' af 5 er på vej.'}</p></div>`);
@@ -755,7 +766,8 @@ function playerApp(){awake();const him=Himmel(false);let pend=null,S=null,me=LS.
    else if(q.k==='liste')b=`<form id="lf" class="join2"><input type="text" id="lv" maxlength="50" autocomplete="off" autocorrect="off" enterkeyhint="send" aria-label="Skriv et bud" placeholder="Skriv ét bud"><button class="main">Tilføj</button></form><div id="ll" class="ll"></div>`;
    else if(q.k==='num')b=`<form id="af" style="display:grid;gap:12px"><div class="num">${q.neg?'<button type="button" id="pm" aria-label="Skift fortegn">+/−</button>':'<span></span>'}<input type="text" id="av" inputmode="decimal" autocomplete="off" aria-label="Dit tal" value="${a!=null?String(a).replace('.',','):''}"><span>${esc(q.u)}</span></div><button class="main go">Send svar</button></form>`;
    else b=`<form id="af" style="display:grid;gap:12px"><input type="text" id="av" maxlength="120" autocomplete="off" autocorrect="off" aria-label="Dit svar" placeholder="Skriv dit svar" value="${esc(a??'')}"><button class="main go">Send svar</button></form>`;
-   page(head()+`<h2>${esc(q.t)}</h2>${b}<p class="sent" id="sent" role="status">${a!=null?'Svaret er sendt. Du kan rette, til der lukkes.':''}</p>`);
+   page(head()+`<h2>${esc(q.t)}</h2><div id="hint" class="hint"></div>${b}<p class="sent" id="sent" role="status">${a!=null?'Svaret er sendt. Du kan rette, til der lukkes.':''}</p>`);
+   hv();
    if(q.k==='mc')document.querySelectorAll('.po button').forEach(x=>x.onclick=()=>{document.querySelectorAll('.po button').forEach(y=>{y.classList.toggle('sel',y===x);y.setAttribute('aria-pressed',y===x)});put(+x.dataset.i)});
    if(q.k==='liste'){let L=Array.isArray(a)?[...a]:[];const dl=()=>{$('#ll').innerHTML=L.map((x,i)=>`<button type="button" data-i="${i}" aria-label="Fjern ${esc(x)}">${esc(x)}<i aria-hidden="true">×</i></button>`).join('');$('#lv').disabled=$('#lf button').disabled=L.length>=q.max;$('#sent').textContent=L.length>=q.max?`Alle ${q.max} bud er brugt. Tryk på et for at fjerne det.`:L.length?`${L.length} af ${q.max} bud er sendt. Tryk på et for at fjerne det.`:`Tilføj ét bud ad gangen, op til ${q.max}.`};
     const add=()=>{const f=$('#lv');if(!f)return;const ny=f.value.split(/[,;\n]/).map(x=>x.trim()).filter(x=>x&&!L.some(y=>norm(y)===norm(x)));f.value='';if(ny.length){L=[...L,...ny].slice(0,q.max);put(L)}dl()};
