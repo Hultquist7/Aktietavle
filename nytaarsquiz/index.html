@@ -58,6 +58,8 @@ body[data-r="3"] .tv h1,body[data-r="3"] .tv h2,body[data-r="3"] .lead,body[data
 body[data-r="3"] .answer{background:linear-gradient(180deg,#fff,#ffe9ae 45%,#f3c95c);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 16px rgba(3,8,23,.9))}
 body[data-r="3"] .ph .po button:not(.sel),body[data-r="3"] .sr .b{background:rgba(7,21,51,.88)}
 body[data-r="3"] .sr:first-child .b{background:#fff}
+.opts.top{gap:1vh 1.4vw;grid-auto-flow:column;grid-template-rows:repeat(var(--rk,5),auto)}.opts.top .opt{padding:1.1vh 1.2vw;border-radius:16px;font-size:clamp(17px,1.9vw,36px)}
+@media(max-width:760px){.opts.top{grid-auto-flow:row;grid-template-rows:none}}
 .opt.ok,.answer{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
 
 /* ---------- valg af rolle ---------- */
@@ -169,6 +171,9 @@ details summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px}
 .rev .y{font-weight:900;color:#a31f35}
 .prep .on{display:flex;align-items:center;gap:8px;min-height:44px}.on input{width:22px;height:22px}
 @media(max-width:640px){.rev article{grid-template-columns:minmax(0,1fr)}}
+/* ---------- top-liste på telefonen ---------- */
+.join2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.ll{display:flex;flex-wrap:wrap;gap:8px}.ll button{background:var(--ink);color:#0a2226;min-height:44px;padding:8px 14px;border-radius:99px;overflow-wrap:anywhere;text-align:left}.ll i{font-style:normal;margin-left:8px;opacity:.6}
 /* ---------- faner og ret spørgsmål ---------- */
 .faner{display:flex;flex-wrap:wrap;gap:4px;border-bottom:3px solid #14262a}
 .prep .faner button{background:none;color:#14262a;border-radius:14px 14px 0 0}
@@ -243,7 +248,17 @@ const ROUNDS=[
  {id:'a4',k:'mc',s:25,q:'Hvem slog Danmark ud af VM-playoff på straffespark?',o:['Irland','Polen','Tjekkiet','Tyrkiet'],a:2,f:'2-2 i Prag og nederlag 3-1 på straffe. Højlund, Dreyer og Mathias Jensen brændte.'},
  {id:'a5',k:'mc',s:25,q:'Hvad droppede et flertal i Aarhus Byråd i december?',o:['Letbanens etape 2','Stadion i Kongelunden','Aarhus Festuge','Marselistunnelen'],a:0,f:'Efter ti års forarbejde kommer letbanen alligevel ikke til Brabrand via Hasle og Gellerup.'},
  {id:'a6',k:'num',s:30,q:'Hvilken placering fik Danmark ved Eurovision i Wien?',u:'plads',a:7,f:'Før vi går hjem gav den bedste danske placering i 13 år.'},
- {id:'a7',k:'text',s:40,q:'Hvilken dansker vandt Giro d’Italia i maj?',acc:[['Jonas Vingegaard','Vingegaard']],f:'Jonas Vingegaard kørte sejren hjem 31. maj.'},
+ {id:'a9',k:'liste',s:90,q:'Hvad googlede vi i 2026? Nævn top 10',f:'Listen er de mest trendende Google-søgninger i 2026.',acc:[
+  ['Kandidattest','kandidattesten','kandidattests','valgtest','valgtesten','stemmetest','partitest'],
+  ['Solformørkelse','solformørkelsen','solformørkelsesbriller','sol formørkelse','solar eclipse'],
+  ['Sønderthon 2.0','sønderthon','sønderthon 2','sønderton','sønder thon','sønderhton'],
+  ['Christian Eriksen','eriksen','kristian eriksen','christian erik'],
+  ['Fødevarecheck','fødevarechecken','fødevarechecks','fødevaretjek','fødevare check','madcheck','madchecken','mad check','fødevarehjælp'],
+  ['GTA 6','gta','gta6','gta vi','grand theft auto','grand theft auto 6'],
+  ['Dolly Parton','dolly','parton','dolly partons'],
+  ['Alle Elsker Rasmus','rasmus','alle elsker','vi elsker rasmus'],
+  ['Ulv','ulve','ulven','ulvene','problemulv','problemulve','problemulven','ulveangreb','ulv i danmark'],
+  ['Benzinpriser','benzinpris','benzinprisen','benzinpriserne','benzin','brændstof','brændstofpriser','brændstofpris','dieselpriser','dieselpris','diesel']]},
  {id:'a8',k:'order',s:60,q:'Sæt 2026 i rækkefølge. Tidligst først.',o:['EM-guld i håndbold','Folketingsvalg','AGF bliver mestre','The Dome åbner'],f:'1. februar, 24. marts, 10. maj og 19. juni.'}
 ]},
 {t:'Hvem gemmer sig?',d:'Billeder fra 2026. Én person er sløret. Hvem er det?',img:1,q:[
@@ -361,24 +376,27 @@ function screenApp(){
  const save=()=>{if(!G.pv)LS.set('game',G)};
  const song=q=>P.music[q.id]||{};
  /* spørgsmålene i runde r med værtens rettelser (P.edit), nye spørgsmål (P.nye) og rækkefølge (P.ord) */
- const qs=r=>{const o=(P.ord||{})[r]||[],a=[...ROUNDS[r].q,...((P.nye||{})[r]||[])],n=q=>{const i=o.indexOf(q.id);return i<0?1e3+a.indexOf(q):i};return [...a].sort((x,y)=>n(x)-n(y)).map(q=>({...q,...((P.edit||{})[q.id]||{})}))};
+ const qs=r=>{const o=(P.ord||{})[r]||[],a=[...ROUNDS[r].q,...((P.nye||{})[r]||[])],n=q=>{const i=o.indexOf(q.id==='a9'&&!o.includes('a9')?'a7':q.id);return i<0?1e3+a.indexOf(q):i};return [...a].sort((x,y)=>n(x)-n(y)).map(q=>({...q,...((P.edit||{})[q.id]||{})}))};
  const mangel=(q,R)=>{if(R.music)return (q.m==='syng'?song(q).line:song(q).title)?'':'mangler sang';if(!String(q.q||'').trim())return 'mangler spørgsmål';
   if(q.k==='mc'){const o=q.o.map(x=>String(x).trim());if(o.filter(Boolean).length<2)return 'mangler svarmuligheder';if(!o[q.a])return 'mangler det rigtige svar'}
   if(q.k==='order'&&q.o.filter(x=>String(x).trim()).length<3)return 'mangler ting at sætte i rækkefølge';if(q.k==='num'&&!Number.isFinite(q.a))return 'mangler svar';
-  if(q.k==='text'&&!(P.txt[q.id]||'').trim()&&!q.acc.some(l=>l.some(x=>String(x).trim())))return 'mangler svar';return R.img&&!haveImg[q.id]?'mangler billede':''};
+  if(q.k==='liste')return q.acc.filter(l=>l.some(x=>String(x).trim())).length<2?'mangler svar på listen':'';if(q.k==='text'&&!(P.txt[q.id]||'').trim()&&!q.acc.some(l=>l.some(x=>String(x).trim())))return 'mangler svar';return R.img&&!haveImg[q.id]?'mangler billede':''};
  const full=q=>{if(!q)return q;const c={...q};
-  if(c.k==='mc'){const keep=c.o.map((x,i)=>[String(x).trim(),i]).filter(x=>x[0]);c.a=keep.findIndex(x=>x[1]===c.a);c.o=keep.map(x=>x[0])}else if(c.k==='order')c.o=c.o.map(x=>String(x).trim()).filter(Boolean);
-  if(P.txt[q.id]&&P.txt[q.id].trim()){c.acc=[P.txt[q.id].split(/[,;]/).map(s=>s.trim()).filter(Boolean)];if(c.acc[0]?.[0]!==(q.acc[0]||[])[0]&&((P.edit||{})[q.id]||{}).f==null)c.f=''}
+  if(c.k==='mc'){const keep=c.o.map((x,i)=>[String(x).trim(),i]).filter(x=>x[0]);c.a=keep.findIndex(x=>x[1]===c.a);c.o=keep.map(x=>x[0])}else if(c.k==='order')c.o=c.o.map(x=>String(x).trim()).filter(Boolean);else if(c.k==='liste')c.acc=c.acc.map(l=>l.map(x=>String(x).trim()).filter(Boolean)).filter(l=>l.length);
+  if(q.k==='text'&&P.txt[q.id]&&P.txt[q.id].trim()){c.acc=[P.txt[q.id].split(/[,;]/).map(s=>s.trim()).filter(Boolean)];if(c.acc[0]?.[0]!==(q.acc[0]||[])[0]&&((P.edit||{})[q.id]||{}).f==null)c.f=''}
   if(q.m){const s=song(q);c.acc=q.m==='syng'?[[s.line||'']]:[[s.title||''],[s.artist||'']];c.f='';if(q.m==='syng')c.f=[s.title,s.artist].filter(Boolean).join(' · ')}
   return c};
  const list=r=>{const R=ROUNDS[r];return qs(r).filter(q=>!(P.off||{})[q.id]&&!mangel(q,R)).map(full)};
  const cur=()=>list(G.r)[G.i];
+ /* top-liste: hvert bud tæller for højst ét punkt, og hvert punkt kun én gang. Præcise stavemåder går forud for stavefejl */
+ const traef=(q,v)=>{const res=[],L=Array.isArray(v)?v:[];const m=[];L.forEach((b,i)=>{const x=q.acc.findIndex(l=>l.some(w=>norm(w)===norm(b)));m[i]=x});L.forEach((b,i)=>{if(m[i]<0)m[i]=q.acc.findIndex((l,j)=>!m.includes(j)&&hit(b,l));if(m[i]<0)m[i]=q.acc.findIndex(l=>hit(b,l))});m.forEach(x=>{if(x>=0&&!res.includes(x))res.push(x)});return {n:res.length,punkter:res,m}};
  const right=q=>q.k==='mc'?q.o[q.a]:q.k==='num'?fmt(q.a,q.dec)+(q.u?' '+q.u:''):q.k==='order'?q.o.join(' → '):q.acc.map(a=>a[0]).filter(Boolean).join(' · ');
- const show=(q,v)=>v==null||v===''?'':q.k==='mc'?q.o[v]:q.k==='num'?fmt(v,0):q.k==='order'?v.map(x=>q.o[x]).join(' → '):String(v);
+ const show=(q,v)=>v==null||v===''?'':q.k==='mc'?q.o[v]:q.k==='num'?fmt(v,0):q.k==='order'?v.map(x=>q.o[x]).join(' → '):q.k==='liste'?(t=>v.map((b,i)=>b+(t.m[i]>=0?' ✓':' ✗')).join(', '))(traef(q,v)):String(v);
  /* Talspørgsmål: ét point for hver deltager, man er tættere på end (den længst fra får 0). Rammer man plet: dobbelt op på førstepladsen. Andre spørgsmål: fuldt hus = antal deltagere minus 1 */
  const top1=()=>Math.max(1,Object.keys(G.players).length-1);
  const auto=q=>{const A=G.ans[q.id]||{},out={},all=Object.keys(G.players),M=top1();
   if(q.k==='num'){const d=p=>typeof A[p]==='number'?Math.abs(A[p]-q.a):Infinity;all.forEach(p=>{if(d(p)<1e-9)out[p]=2*M;else if(d(p)<Infinity)out[p]=all.length===1?1:all.filter(o=>d(o)-d(p)>1e-9).length})}
+  else if(q.k==='liste')all.filter(p=>A[p]!=null).forEach(p=>out[p]=traef(q,A[p]).n);
   else all.filter(p=>A[p]!=null).forEach(p=>{const v=A[p];out[p]=Math.round(M*(q.k==='mc'?(v===q.a?1:0):q.k==='order'?(Array.isArray(v)?v.filter((x,i)=>x===i).length/q.o.length:0):q.acc.filter(l=>hit(v,l)).length/q.acc.length))});
   return out};
  const exact=q=>q.k==='num'?Object.keys(G.players).filter(p=>typeof (G.ans[q.id]||{})[p]==='number'&&Math.abs(G.ans[q.id][p]-q.a)<1e-9):[];
@@ -412,10 +430,10 @@ function screenApp(){
  function sync(){const q=['q','lock','reveal'].includes(G.phase)?cur():null,R=ROUNDS[G.r],T=totals();
   if(['q','lock','reveal'].includes(G.phase)&&!q){G.phase='score'}
   const st={ep:G.ep,phase:G.phase,r:G.r,i:G.i,n:list(G.r).length,title:R.t,names:G.players,tot:T};
-  if(q){st.q={id:q.id,k:q.k,t:q.q,u:q.u||'',neg:q.neg||0,ends:G.phase==='q'?G.ends:0};if(q.k==='mc')st.q.o=q.o;if(q.k==='order'){st.q.perm=shuffle(q.id,q.o.length);st.q.o=st.q.perm.map(x=>q.o[x])}
-   if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{};st.max=top1();st.hit=exact(q)}}
+  if(q){st.q={id:q.id,k:q.k,t:q.q,u:q.u||'',neg:q.neg||0,ends:G.phase==='q'?G.ends:0};if(q.k==='mc')st.q.o=q.o;if(q.k==='liste')st.q.max=q.acc.length;if(q.k==='order'){st.q.perm=shuffle(q.id,q.o.length);st.q.o=st.q.perm.map(x=>q.o[x])}
+   if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{};st.max=q.k==='liste'?q.acc.length:top1();if(q.k==='liste')st.li=1;st.hit=exact(q)}}
   net.set('state',st);
-  const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,max:top1(),num:q&&q.k==='num'?1:0,ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
+  const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,max:top1(),num:q&&q.k==='num'?1:0,li:q&&q.k==='liste'?1:0,ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
   if(q){const A=G.ans[q.id]||{},pt=points(q);h.q=q.q;h.ans=right(q);h.fact=q.f||'';h.pos=(G.i+1)+' af '+st.n;h.sheet=Object.keys(G.players).map(p=>({p,n:G.players[p],v:show(q,A[p]),s:pt[p]||0}))}
   else if(G.phase==='intro'&&!st.n)h.warn=R.img?'Ingen billeder lagt ind endnu.':'Ingen sange lagt ind endnu.';
   net.set('host',h);render()}
@@ -438,13 +456,14 @@ function screenApp(){
  function intro(){const R=ROUNDS[G.r],n=list(G.r).length;app.innerHTML=`<div class="tv"><div class="stage"><p class="lead pop">Runde ${G.r+1} af 5</p><h1 class="pop" style="font-size:clamp(48px,10vw,210px)">${esc(R.t)}</h1><p class="lead pop">${esc(R.d)}</p>${n?'':`<p class="lead"><b>${R.img?'Billederne mangler. Læg dem ind under Klargør.':'Sangene mangler. Læg dem ind under Klargør.'}</b></p>`}</div>${tools}</div>`}
  function results(q){const A=G.ans[q.id]||{},pt=G.pts[q.id]||{};let ids=Object.keys(G.players).filter(p=>A[p]!=null);
   if(q.k==='num')ids.sort((a,b)=>Math.abs(A[a]-q.a)-Math.abs(A[b]-q.a));else ids.sort((a,b)=>(pt[b]||0)-(pt[a]||0));
-  if(q.k==='mc'||q.k==='order')return ids.filter(p=>pt[p]).map(p=>`<span class="hit">${esc(G.players[p])} +${pt[p]}</span>`).join('')||'<span>Ingen fik point her</span>';
+  if(q.k==='mc'||q.k==='order'||q.k==='liste')return ids.filter(p=>pt[p]).map(p=>`<span class="hit">${esc(G.players[p])} +${pt[p]}</span>`).join('')||'<span>Ingen fik point her</span>';
   return ids.map(p=>`<span class="${pt[p]?'hit':''}">${esc(G.players[p])}: ${esc(show(q,A[p]))}${pt[p]?' +'+pt[p]:''}</span>`).join('')||'<span>Ingen svarede</span>'}
  function question(q){const rv=G.phase==='reveal',op=G.phase==='q',R=ROUNDS[G.r],A=G.ans[q.id]||{};
   const who=i=>Object.keys(A).filter(p=>A[p]===i&&G.players[p]).map(p=>esc(G.players[p])).join(', ');
   const time=op?'<div class="timer"><i id="tm"></i></div>':'';
   let body='';
   if(q.k==='mc')body=`<h2>${esc(q.q)}</h2><div class="opts">${q.o.map((o,i)=>`<div class="opt ${rv?(i===q.a?'ok':'no'):''}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span>${rv?`<span class="who">${who(i)}</span>`:''}</div>`).join('')}</div>`;
+  else if(q.k==='liste')body=rv?`<h2 style="font-size:clamp(20px,2.4vw,46px)">${esc(q.q)}</h2><div class="opts top" style="--rk:${Math.ceil(q.acc.length/2)}">${q.acc.map((l,i)=>`<div class="opt ok" style="animation-delay:${i*260}ms"><b>${i+1}</b><span>${esc(l[0])}</span><span class="who">${Object.keys(A).filter(p=>G.players[p]&&traef(q,A[p]).punkter.includes(i)).map(p=>esc(G.players[p])).join(', ')}</span></div>`).join('')}</div>`:`<h2 style="font-size:clamp(34px,5.6vw,112px)">${esc(q.q)}</h2><p class="lead">Skriv op til ${q.acc.length} bud på telefonen. Hvert rigtigt svar giver 1 point.</p>`;
   else if(q.k==='order'){const pm=shuffle(q.id,q.o.length);body=`<h2>${esc(q.q)}</h2><div class="opts">${(rv?q.o:pm.map(x=>q.o[x])).map((o,i)=>`<div class="opt ${rv?'ok':''}"><b>${rv?i+1:'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>`}
   else if(R.img)body=`<div class="pic"><canvas id="pic"></canvas><div style="display:grid;gap:3vh">${rv?`<div class="answer" style="font-size:clamp(26px,3vw,60px);overflow-wrap:anywhere">${esc(right(q))}</div>`:`<h2>${esc(q.q)}</h2><p class="lead">Skriv navnet på telefonen.</p>`}${rv?`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`:''}</div></div>`;
   else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">${q.u?`Svar i ${esc(q.u)}. `:''}Tættest på vinder.</p>`:''}`;
@@ -501,8 +520,8 @@ function screenApp(){
  function endPv(){if(held){G=JSON.parse(held);held=null;lastKey='';save();sync()}}
  let pvRet=null;const visPv=(ph,r,i,ret)=>{pvRet=ret;prepOpen=false;held=JSON.stringify(G);G=JSON.parse(held);G.pv=1;G.hist=[];lastKey='';enter(ph,r,i)};
  function review(at){endPv();prepOpen=true;P.off=P.off||{};const d=document.createElement('div');d.className='prep rev';
-  const ans=q=>q.k==='mc'?`<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'y':''}">${'ABCD'[i]}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='order'?`<ul>${q.o.map((o,i)=>`<li>${i+1}. ${esc(o)}</li>`).join('')}</ul>`:`<p class="y">${esc(right(q))||'Ikke udfyldt endnu'}</p>`;
-  const kind={mc:'Multiple choice',num:'Tal, tættest på vinder',text:'Fritekst',order:'Rækkefølge'};
+  const ans=q=>q.k==='mc'?`<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'y':''}">${'ABCD'[i]}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='order'?`<ul>${q.o.map((o,i)=>`<li>${i+1}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='liste'?`<ul>${q.acc.map((l,i)=>`<li>${i+1}. ${esc(l[0])}</li>`).join('')}</ul>`:`<p class="y">${esc(right(q))||'Ikke udfyldt endnu'}</p>`;
+  const kind={mc:'Multiple choice',num:'Tal, tættest på vinder',text:'Fritekst',order:'Rækkefølge',liste:'Top-liste, 1 point pr. rigtigt'};
   d.innerHTML=`<div class="in"><header><h1>Gennemgå spørgsmål</h1><button data-x="close">Luk</button></header>${faner('rev')}<p>Her er hele quizzen med svar. Tryk på “Se på skærmen” for at se et spørgsmål, som gæsterne ser det. Fjern fluebenet, hvis et spørgsmål skal ud.</p><nav class="mini">${ROUNDS.map((R,i)=>`<button class="l" data-x="to" data-r="${i}">${i+1}. ${esc(R.t)}</button>`).join('')}</nav>
   ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${ri===2?'<p style="margin-top:8px"><button data-x="dbl">Se 2x-fyrværkeriet</button></p>':''}${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${qs(ri).map((q0,n)=>{const q=full(q0),miss=mangel(q0,R);return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img||R.music?(q.lab||'Billede af '+((q.acc[0]||[])[0]||'…')):q.q||'Uden tekst')}</h3><small>${kind[q.k]} · ${q.s} sekunder${miss?' · '+miss:''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button>${R.music?'':`<button class="l" data-x="ret">Ret</button>`}</article>`}).join('')}</div></section>`).join('')}</div>`;
   document.body.append(d);if(at)$('#rv'+at.r,d)?.scrollIntoView();
@@ -525,8 +544,9 @@ function screenApp(){
    const svar=q.k==='mc'?`<fieldset><legend>Svarmuligheder. Markér det rigtige.</legend>${o.map((x,i)=>`<div class="ov"><input type="radio" name="a-${q.id}" data-f="a" data-i="${i}" ${q.a===i?'checked':''} aria-label="${'ABCD'[i]} er rigtigt"><b>${'ABCD'[i]}</b><input type="text" data-f="o" data-i="${i}" value="${esc(x)}" aria-label="Svarmulighed ${'ABCD'[i]}"></div>`).join('')}</fieldset>`
     :q.k==='order'?`<fieldset><legend>Skriv dem i den rigtige rækkefølge. De bliver blandet for gæsterne.</legend>${o.map((x,i)=>`<div class="ov"><b>${i+1}</b><input type="text" data-f="o" data-i="${i}" value="${esc(x)}" aria-label="Nummer ${i+1}"></div>`).join('')}</fieldset>`
     :q.k==='num'?`<div class="to">${inp('num','Rigtigt tal',Number.isFinite(q.a)?String(q.a).replace('.',','):'','inputmode="decimal"')}${inp('u','Enhed, for eksempel år eller kroner',q.u||'')}</div><label class="on"><input type="checkbox" data-f="neg" ${q.neg?'checked':''}> Vis en +/− knap på telefonerne (nødvendig, hvis svaret er et minustal)</label>`
+    :q.k==='liste'?`<label>Listen. Én linje pr. svar. Skriv andre godkendte ord med komma efter.<textarea data-f="lis" rows="10">${esc(q.acc.map(l=>l.join(', ')).join('\n'))}</textarea></label>`
     :inp('acc','Rigtigt svar. Skriv flere godkendte stavemåder med komma imellem.',P.txt[q.id]||(q.acc[0]||[]).join(', '));
-   return `<div class="f">${im?'':`<div class="to"><label>Type<select data-f="k">${[['mc','Multiple choice'],['num','Tal, tættest på vinder'],['text','Fritekst'],['order','Rækkefølge']].map(([k,t])=>`<option value="${k}" ${q.k===k?'selected':''}>${t}</option>`).join('')}</select></label>`}<label>Sekunder til at svare<input type="number" data-f="s" min="5" max="300" value="${q.s}"></label>${im?'':'</div>'}
+   return `<div class="f">${im?'':`<div class="to"><label>Type<select data-f="k">${[['mc','Multiple choice'],['num','Tal, tættest på vinder'],['text','Fritekst'],['order','Rækkefølge'],['liste','Top-liste, 1 point pr. rigtigt']].map(([k,t])=>`<option value="${k}" ${q.k===k?'selected':''}>${t}</option>`).join('')}</select></label>`}<label>Sekunder til at svare<input type="number" data-f="s" min="5" max="300" value="${q.s}"></label>${im?'':'</div>'}
     <label>Spørgsmål<textarea data-f="q" rows="2">${esc(q.q)}</textarea></label>${svar}<label>Tekst, der vises sammen med svaret (kan være tom)<textarea data-f="f" rows="2">${esc(full(q).f||'')}</textarea></label>
     <label class="on"><input type="checkbox" data-f="on" ${P.off[q.id]?'':'checked'}> Med i quizzen</label>
     <div class="mini"><button data-x="see">Se på skærmen</button><button class="l" data-x="op">Flyt op</button><button class="l" data-x="ned">Flyt ned</button>${im?'<button class="l" data-tab="prep">Skift billede</button>':''}${q.ny?'<button class="l" data-x="slet">Slet spørgsmålet</button>':'<button class="l" data-x="org">Gendan det oprindelige</button>'}</div></div>`};
@@ -540,9 +560,10 @@ function screenApp(){
    else if(f==='o'){const o=[...(q.o||[])];while(o.length<4)o.push('');o[+t.dataset.i]=t.value.slice(0,80);upd(id,{o})}else if(f==='a')upd(id,{a:+t.dataset.i});
    else if(f==='num'){const v=parseNum(t.value),dec=(t.value.split(',')[1]||'').trim().length,o={a:v==null?null:v,dec};if(v<0){o.neg=1;$('[data-f=neg]',c).checked=true}upd(id,o)}
    else if(f==='neg')upd(id,{neg:t.checked?1:0});else if(f==='s'){const v=Math.round(+t.value);if(v>=5&&v<=300)upd(id,{s:v})}
+   else if(f==='lis')upd(id,{acc:t.value.split('\n').slice(0,12).map(l=>l.split(/[,;]/).map(x=>x.trim()).filter(Boolean)).filter(l=>l.length)});
    else if(f==='acc'){if(ROUNDS[r].img){P.txt[id]=t.value;gem()}else{delete P.txt[id];upd(id,{acc:[t.value.split(/[,;]/).map(x=>x.trim()).filter(Boolean)]})}}
    else upd(id,{[f]:t.value.slice(0,400)});head(c)});
-  d.addEventListener('change',e=>{const t=e.target,c=t.closest('details');if(t.dataset.f==='k'){const q=find(c.dataset.id),k=t.value,o={k};if(k==='mc'){o.o=q.o||['','','',''];o.a=Number.isInteger(q.a)&&q.a>=0&&q.a<4?q.a:0}if(k==='order')o.o=q.o||['','','',''];if(k==='num'){o.a=q.k==='num'?q.a:null;o.u=q.u||''}if(k==='text')o.acc=q.acc||[[]];upd(q.id,o);draw(q.id)}
+  d.addEventListener('change',e=>{const t=e.target,c=t.closest('details');if(t.dataset.f==='k'){const q=find(c.dataset.id),k=t.value,o={k};if(k==='mc'){o.o=q.o||['','','',''];o.a=Number.isInteger(q.a)&&q.a>=0&&q.a<4?q.a:0}if(k==='order')o.o=q.o||['','','',''];if(k==='num'){o.a=q.k==='num'?q.a:null;o.u=q.u||''}if(k==='text')o.acc=[(q.acc||[[]])[0]||[]];if(k==='liste'){o.acc=q.acc||[[]];if(q.s<60)o.s=90}upd(q.id,o);draw(q.id)}
    if(t.type==='file'&&t.files[0])t.files[0].text().then(x=>{const o=JSON.parse(x);if(!o||o.type!=='nytaarsquiz'||!o.prep||typeof o.prep!=='object')throw 0;P={zones:{},txt:{},music:{},edit:{},nye:{},ord:{},off:{},...o.prep};self.__nq.P=P;gem();draw();toast('Kopien er hentet. Billeder følger ikke med.')}).catch(()=>toast('Filen kunne ikke bruges. Vælg en kopi, der er gemt herfra.'))});
   d.addEventListener('click',e=>{const t=e.target,x=t.dataset.x,c=t.closest('details'),id=c&&c.dataset.id;if(!x)return;snd.on();
    if(x==='close'){d.remove();prepOpen=false;lastKey='';sync()}else if(x==='r'){r=+t.dataset.r;draw()}
@@ -564,7 +585,7 @@ function screenApp(){
  net.on('cmd',c=>{const L=c.l||[];if(!seen){seen=new Set(L.filter(x=>Date.now()-x.t>6000).map(x=>x.id))}L.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);cmd(x)}})});
  let rp=0;net.onPlayers((p,d)=>{if(d&&d.ep!==G.ep&&net.kind==='mq'&&Date.now()-rp>400){rp=Date.now();sync()}if(!d||d.ep!==G.ep||(G.ban||[]).includes(p))return;let ch=false;const n=String(d.name||'').slice(0,18).trim();if(!n)return;
   if(G.players[p]!==n){G.players[p]=n;ch=true}
-  const q=cur();if(q&&(G.phase==='q'||(G.phase==='lock'&&Date.now()-lockAt<1500))){const v=(d.a||{})[q.id];const A=G.ans[q.id]=G.ans[q.id]||{};if(v!=null&&JSON.stringify(v)!==JSON.stringify(A[p])){if(q.k==='num'?typeof v==='number'&&isFinite(v):q.k==='mc'?Number.isInteger(v)&&v>=0&&v<q.o.length:q.k==='order'?Array.isArray(v)&&v.length===q.o.length:typeof v==='string'){A[p]=q.k==='text'?v.slice(0,120):v;ch=true}}}
+  const q=cur();if(q&&(G.phase==='q'||(G.phase==='lock'&&Date.now()-lockAt<1500))){const v=(d.a||{})[q.id];const A=G.ans[q.id]=G.ans[q.id]||{};if(v!=null&&JSON.stringify(v)!==JSON.stringify(A[p])){if(q.k==='num'?typeof v==='number'&&isFinite(v):q.k==='mc'?Number.isInteger(v)&&v>=0&&v<q.o.length:q.k==='order'?Array.isArray(v)&&v.length===q.o.length:q.k==='liste'?Array.isArray(v)&&v.length<=q.acc.length&&v.every(x=>typeof x==='string'):typeof v==='string'){A[p]=q.k==='text'?v.slice(0,120):q.k==='liste'?v.map(x=>x.slice(0,50)):v;ch=true}}}
   if(ch){save();sync()}});
  net.onup=()=>net.set&&sync();
  Promise.all(qs(1).map(async q=>{if(await loadImg(q.id))haveImg[q.id]=1})).then(()=>{lastKey='';sync()});
@@ -695,7 +716,7 @@ function hostApp(){awake();let H=null,log=[],got=false,busy='';
  app.innerHTML='<div class="ph"><div class="mid"><h1>Vært</h1><p id="wait">Venter på storskærmen. Åbn quizzen på computeren, og vælg Storskærm.</p></div></div>';
  const nxt=v=>{const h=Math.round(H.max/2);return v===0?(h>0&&h<H.max?h:H.max):v<H.max?H.max:H.num&&v<2*H.max?2*H.max:0};
  const draw=()=>{document.body.dataset.r=H.phase==='lobby'||H.phase==='final'?'':H.r;const op=[...document.querySelectorAll('details[open]')].map(d=>d.id),y=scrollY;
-  const grade=H.sheet?`<div class="sheet">${H.sheet.map(s=>`<div class="row"><div><strong>${esc(s.n)}</strong><small>${s.v!==''?esc(s.v):'Intet svar endnu'}</small></div><button class="${s.s?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${nxt(s.s)}" aria-label="Point til ${esc(s.n)}, nu ${s.s}">${s.s} p</button></div>`).join('')||'<p>Ingen deltagere endnu.</p>'}</div>${H.phase==='q'?'':'<p style="margin:0;font-size:15px">Tryk på pointene for at rette dem.</p>'}`:'';
+  const grade=H.sheet?`<div class="sheet">${H.sheet.map(s=>`<div class="row"><div><strong>${esc(s.n)}</strong><small>${s.v!==''?esc(s.v):'Intet svar endnu'}</small></div>${H.li?`<div class="adj"><button data-c="pts" data-p="${esc(s.p)}" data-v="${Math.max(0,s.s-1)}" aria-label="Et point mindre til ${esc(s.n)}">−</button><b style="align-self:center;min-width:2.2em;text-align:center">${s.s} p</b><button data-c="pts" data-p="${esc(s.p)}" data-v="${s.s+1}" aria-label="Et point mere til ${esc(s.n)}">+</button></div></div>`:`<button class="${s.s?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${nxt(s.s)}" aria-label="Point til ${esc(s.n)}, nu ${s.s}">${s.s} p</button></div>`}`).join('')||'<p>Ingen deltagere endnu.</p>'}</div>${H.phase==='q'?'':'<p style="margin:0;font-size:15px">Ret pointene her, hvis et svar burde tælle anderledes.</p>'}`:'';
   app.innerHTML=`<div class="ph"><header><span>${H.phase==='lobby'||H.phase==='final'?'Nytårsquiz':`Runde ${H.r+1}: ${esc(H.title)}`}</span><span id="hs">${esc(H.pos||'')}</span></header>
   ${H.q?`<div class="hq"><p>${esc(H.q)}</p><p class="a">${esc(H.ans)}</p>${H.fact?`<p>${esc(H.fact)}</p>`:''}</div>`:`<h1>${H.phase==='lobby'?'Klar til start':H.phase==='score'?'Stillingen vises':H.phase==='final'?'Quizzen er slut':esc(H.title)}</h1>`}
   ${H.warn?`<p><b>${esc(H.warn)}</b></p>`:''}${grade}
@@ -711,7 +732,7 @@ function hostApp(){awake();let H=null,log=[],got=false,busy='';
   send(c,b.dataset.p?{p:b.dataset.p,v:+b.dataset.v}:null)})}
 
 /* =====================================================================  DELTAGER  */
-function playerApp(){awake();const him=Himmel(false);let S=null,me=LS.get('me',null),D={},key='',order=[],late=false;
+function playerApp(){awake();const him=Himmel(false);let pend=null,S=null,me=LS.get('me',null),D={},key='',order=[],late=false;
  if(me&&me.room!==(net.room||'claude'))me=null;
  const send=()=>{if(me&&(S||net.kind==='mq'))net.set('players/'+me.id,{ep:S?S.ep:'',name:me.name,a:D.a||{}})};
  const page=h=>app.innerHTML=`<div class="ph">${h}</div>`;
@@ -731,10 +752,14 @@ function playerApp(){awake();const him=Himmel(false);let S=null,me=LS.get('me',n
   if(S.phase==='q'){const q=S.q;let b='';
    if(q.k==='mc')b=`<div class="po">${q.o.map((o,i)=>`<button data-i="${i}" class="${a===i?'sel':''}" aria-pressed="${a===i}"><b>${'ABCD'[i]}</b>${esc(o)}</button>`).join('')}</div>`;
    else if(q.k==='order'){order=Array.isArray(a)?a.map(x=>q.perm.indexOf(x)):[];b='<div class="po" id="ord"></div><button id="clr">Ryd rækkefølgen</button>'}
+   else if(q.k==='liste')b=`<form id="lf" class="join2"><input type="text" id="lv" maxlength="50" autocomplete="off" autocorrect="off" enterkeyhint="send" aria-label="Skriv et bud" placeholder="Skriv ét bud"><button class="main">Tilføj</button></form><div id="ll" class="ll"></div>`;
    else if(q.k==='num')b=`<form id="af" style="display:grid;gap:12px"><div class="num">${q.neg?'<button type="button" id="pm" aria-label="Skift fortegn">+/−</button>':'<span></span>'}<input type="text" id="av" inputmode="decimal" autocomplete="off" aria-label="Dit tal" value="${a!=null?String(a).replace('.',','):''}"><span>${esc(q.u)}</span></div><button class="main go">Send svar</button></form>`;
    else b=`<form id="af" style="display:grid;gap:12px"><input type="text" id="av" maxlength="120" autocomplete="off" autocorrect="off" aria-label="Dit svar" placeholder="Skriv dit svar" value="${esc(a??'')}"><button class="main go">Send svar</button></form>`;
    page(head()+`<h2>${esc(q.t)}</h2>${b}<p class="sent" id="sent" role="status">${a!=null?'Svaret er sendt. Du kan rette, til der lukkes.':''}</p>`);
    if(q.k==='mc')document.querySelectorAll('.po button').forEach(x=>x.onclick=()=>{document.querySelectorAll('.po button').forEach(y=>{y.classList.toggle('sel',y===x);y.setAttribute('aria-pressed',y===x)});put(+x.dataset.i)});
+   if(q.k==='liste'){let L=Array.isArray(a)?[...a]:[];const dl=()=>{$('#ll').innerHTML=L.map((x,i)=>`<button type="button" data-i="${i}" aria-label="Fjern ${esc(x)}">${esc(x)}<i aria-hidden="true">×</i></button>`).join('');$('#lv').disabled=$('#lf button').disabled=L.length>=q.max;$('#sent').textContent=L.length>=q.max?`Alle ${q.max} bud er brugt. Tryk på et for at fjerne det.`:L.length?`${L.length} af ${q.max} bud er sendt. Tryk på et for at fjerne det.`:`Tilføj ét bud ad gangen, op til ${q.max}.`};
+    const add=()=>{const f=$('#lv');if(!f)return;const ny=f.value.split(/[,;\n]/).map(x=>x.trim()).filter(x=>x&&!L.some(y=>norm(y)===norm(x)));f.value='';if(ny.length){L=[...L,...ny].slice(0,q.max);put(L)}dl()};
+    pend=()=>{if($('#lv')?.value.trim())add()};$('#lf').onsubmit=e=>{e.preventDefault();add();$('#lv').focus()};$('#ll').onclick=e=>{const x=e.target.closest('button');if(!x)return;L=L.filter((_,i)=>i!==+x.dataset.i);put(L);dl()};dl()}
    if(q.k==='order'){const dr=()=>{$('#ord').innerHTML=q.o.map((o,i)=>{const n=order.indexOf(i);return `<button data-i="${i}" class="${n>=0?'sel':''}"><b>${n>=0?n+1:''}</b>${esc(o)}</button>`}).join('');if(order.length<q.o.length)$('#sent').textContent='Tryk på dem i den rigtige rækkefølge.'};dr();
     $('#ord').onclick=e=>{const x=e.target.closest('button');if(!x)return;const i=+x.dataset.i;order.includes(i)?order=order.filter(z=>z!==i):order.push(i);dr();if(order.length===q.o.length)put(order.map(z=>q.perm[z]))};$('#clr').onclick=()=>{order=[];dr()}}
    if($('#af')){const id=q.id,av=$('#av');const live=()=>{const v=av.value.trim();if(!v)return;if(q.k==='num'){const n=parseNum(v);if(n==null){$('#sent').textContent='Skriv kun et tal, for eksempel 12.500 eller 3,5.';return}put(n,'Sendt: '+fmt(n)+' '+q.u+'. Du kan rette, til der lukkes.')}else put(v)};
@@ -742,10 +767,10 @@ function playerApp(){awake();const him=Himmel(false);let S=null,me=LS.get('me',n
     if($('#pm'))$('#pm').onclick=()=>{av.value=/^[-−]/.test(av.value)?av.value.slice(1):'-'+av.value;av.oninput()}}
    return}
   if(S.phase==='lock')return page(head()+`<div class="mid"><h1>Der er lukket</h1><p>${a!=null?'Dit svar er inde.':'Du nåede ikke at svare denne gang.'}</p></div>`);
-  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0,dx=(S.hit||[]).includes(me.id),kk=S.ep+S.q.id;if(dx&&me.dbl!==kk){me.dbl=kk;setTimeout(()=>dobbelt('Du ramte plet!'),dx?1200:0)}if(p)setTimeout(()=>him.svar('.pts',S.r),60);return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${dx?'2x! Du ramte helt plet':p>=(S.max||1)?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>Rigtigt svar: <b>${esc(S.ans)}</b></p></div>`)}
+  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0,dx=(S.hit||[]).includes(me.id),kk=S.ep+S.q.id;if(dx&&me.dbl!==kk){me.dbl=kk;setTimeout(()=>dobbelt('Du ramte plet!'),dx?1200:0)}if(p)setTimeout(()=>him.svar('.pts',S.r),60);return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${dx?'2x! Du ramte helt plet':S.li&&p&&p<S.max?p+(p===1?' rigtigt':' rigtige'):p>=(S.max||1)?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>${S.li?'Hele listen':'Rigtigt svar'}: <b>${esc(S.ans)}</b></p></div>`)}
   const L=Object.values(S.tot||{}),mine=(S.tot||{})[me.id]||0,pl=1+L.filter(x=>x>mine).length;
   page(head()+`<div class="mid"><div class="pts">${pl}.</div><h2>${S.phase==='final'?(pl===1?'Du vandt! Godt nytår!':'Tak for kampen. Godt nytår!'):'plads lige nu'}</h2><p>${fmt(mine)} point</p></div>`)}
- net.on('state',s=>{const nu=!S||S.ep!==s.ep;S=s;if(nu){const o=LS.get('ans',{});D=o.ep===s.ep?o:{ep:s.ep,a:{}};key='';send()}
+ net.on('state',s=>{if(pend&&S&&S.phase==='q'&&s.phase==='lock'&&s.ep===S.ep)pend();if(s.phase!=='q')pend=null;const nu=!S||S.ep!==s.ep;S=s;if(nu){const o=LS.get('ans',{});D=o.ep===s.ep?o:{ep:s.ep,a:{}};key='';send()}
   if(me&&!(me.id in s.names)&&s.phase!=='lobby'&&!late){late=true;send();setTimeout(()=>late=false,3000)}draw()});
  net.onup=send;draw()}
 
