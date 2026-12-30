@@ -121,6 +121,18 @@ input[type=text],input[type=number]{width:100%;min-height:56px;border-radius:16p
 .mini{display:flex;gap:8px;flex-wrap:wrap}.mini button{min-height:44px;padding:8px 14px;font-size:15px}
 details summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px}
 
+/* ---------- gennemgang ---------- */
+#pvb{position:fixed;left:14px;bottom:12px;z-index:25;display:flex;gap:8px;align-items:center;background:var(--ink);color:#0a2226;border-radius:18px;padding:8px 8px 8px 16px}
+#pvb button{min-height:44px;padding:8px 14px;background:#0a2226;color:#fff;font-size:15px}
+.rev .ql{display:grid;gap:10px;margin-top:12px}
+.rev article{background:#fff;border-radius:18px;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:start}
+.rev article.off>div{opacity:.4}
+.rev h3{font:900 18px/1.3 Figtree,sans-serif;letter-spacing:0}
+.rev small{display:block;color:#5b6664;margin:2px 0 6px;font-size:14px}
+.rev ul{list-style:none;margin:0 0 6px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:2px 14px}
+.rev .y{font-weight:900;color:#a31f35}
+.prep .on{display:flex;align-items:center;gap:8px;min-height:44px}.on input{width:22px;height:22px}
+@media(max-width:640px){.rev article{grid-template-columns:minmax(0,1fr)}}
 /* ---------- klargøring ---------- */
 .prep{position:fixed;inset:0;background:#f7f1e3;color:#14262a;overflow:auto;z-index:30;color-scheme:light}
 .prep .in{max-width:1080px;margin:0 auto;padding:28px 20px 60px;display:grid;gap:22px}
@@ -292,13 +304,13 @@ function screenApp(){
  const fresh=()=>({ep:uid(5),phase:'lobby',r:0,i:0,hist:[],players:G?G.players:{},ans:{},ov:{},pts:{},adj:{},ends:0});
  if(!G)G=fresh();
  let P=LS.get('prep',{zones:{},txt:{},music:{}}),haveImg={},prepOpen=false,anim=0,fx=null,lockAt=0,lastKey='';
- const save=()=>LS.set('game',G);
+ const save=()=>{if(!G.pv)LS.set('game',G)};
  const song=q=>P.music[q.id]||{};
  const full=q=>{if(!q)return q;const c={...q};
   if(P.txt[q.id]&&P.txt[q.id].trim()){c.acc=[P.txt[q.id].split(/[,;]/).map(s=>s.trim()).filter(Boolean)];if(c.acc[0][0]!==q.acc[0][0])c.f=''}
   if(q.m){const s=song(q);c.acc=q.m==='syng'?[[s.line||'']]:[[s.title||''],[s.artist||'']];c.f='';if(q.m==='syng')c.f=[s.title,s.artist].filter(Boolean).join(' · ')}
   return c};
- const list=r=>{const R=ROUNDS[r];return R.q.filter(q=>R.img?haveImg[q.id]:R.music?(q.m==='syng'?song(q).line:song(q).title):true).map(full)};
+ const list=r=>{const R=ROUNDS[r];return R.q.filter(q=>!(P.off||{})[q.id]).filter(q=>R.img?haveImg[q.id]:R.music?(q.m==='syng'?song(q).line:song(q).title):true).map(full)};
  const cur=()=>list(G.r)[G.i];
  const right=q=>q.k==='mc'?q.o[q.a]:q.k==='num'?fmt(q.a,q.dec)+(q.u?' '+q.u:''):q.k==='order'?q.o.join(' → '):q.acc.map(a=>a[0]).filter(Boolean).join(' · ');
  const show=(q,v)=>v==null||v===''?'':q.k==='mc'?q.o[v]:q.k==='num'?fmt(v,0):q.k==='order'?v.map(x=>q.o[x]).join(' → '):String(v);
@@ -316,7 +328,7 @@ function screenApp(){
   case'score':return G.r===2?'Affyr raketten':G.r+1<ROUNDS.length?'Næste runde':'Kår vinderen';default:return'Færdig'}};
 
  function go(phase,r,i){G.hist.push([G.phase,G.r,G.i]);G.hist=G.hist.slice(-60);enter(phase,r,i)}
- function enter(phase,r=G.r,i=G.i){G.phase=phase;G.r=r;G.i=i;if(phase==='q'){const q=cur();G.ends=Date.now()+q.s*1000;snd.q()}if(phase==='lock'){lockAt=Date.now();snd.lock()}
+ function enter(phase,r=G.r,i=G.i){G.phase=phase;G.r=r;G.i=i;if(phase==='q'){const q=cur();G.ends=Date.now()+(G.pv?36e5:q.s*1000);snd.q()}if(phase==='lock'){lockAt=Date.now();snd.lock()}
   if(phase==='reveal'){const q=cur();G.pts[q.id]=points(q);snd.ok()}save();sync()}
  function next(){const n=list(G.r).length;switch(G.phase){
   case'lobby':return go('intro',0,0);case'intro':return n?go('q',G.r,0):G.r+1<ROUNDS.length?go('intro',G.r+1,0):go('final',G.r,0);
@@ -347,8 +359,8 @@ function screenApp(){
  /* --- tegning --- */
  const clean=()=>{cancelAnimationFrame(anim);if(fx){fx();fx=null}};
  const bar=x=>`<div class="bar"><span>Runde ${G.r+1} · ${esc(ROUNDS[G.r].t)}</span><span class="sp"></span>${x||''}</div>`;
- const tools=`<div class="tools"><button data-t="prep">Klargør billeder og sange</button><button data-t="host">Vært</button><button data-t="fs">Fuld skærm</button><button data-t="back">Tilbage</button><button data-t="next">Næste</button></div>`;
- function render(){
+ const tools=`<div class="tools"><button data-t="rev">Gennemgå spørgsmål</button><button data-t="prep">Klargør billeder og sange</button><button data-t="host">Vært</button><button data-t="fs">Fuld skærm</button><button data-t="back">Tilbage</button><button data-t="next">Næste</button></div>`;
+ function render(){$('#pvb')?.remove();if(G.pv){const b=document.createElement('div');b.id='pvb';b.innerHTML='<b>Prøvevisning</b><button data-p="b">Tilbage</button><button data-p="n">Næste</button><button data-p="o">Til oversigten</button>';b.onclick=e=>{const p=e.target.dataset.p;e.target.blur();if(p==='n')next();else if(p==='b')back();else if(p==='o')review({r:G.r})};document.body.append(b)}
   document.body.dataset.r=G.phase==='lobby'||G.phase==='final'?'':G.r;
   const q=['q','lock','reveal'].includes(G.phase)?cur():null,key=[G.ep,G.phase,G.r,G.i].join();
   if(key===lastKey)return patch(q);lastKey=key;clean();
@@ -374,7 +386,7 @@ function screenApp(){
   else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">Svar i ${esc(q.u)}. Tættest på vinder.</p>`:''}`;
   if(rv&&!R.img)body+=`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`;
   app.innerHTML=`<div class="tv">${bar(`<span id="cnt"></span>${op?'<span class="cnt" id="sec"></span>':G.phase==='lock'?'<span class="cnt">Lukket</span>':''}`)}<div class="stage">${body}${time}</div>${tools}</div>`;
-  if(op){let ls=99;const tick=()=>{const left=Math.max(0,G.ends-Date.now()),s=Math.ceil(left/1000);const t=$('#tm'),e=$('#sec');if(t)t.style.transform=`scaleX(${Math.min(1,left/(q.s*1000))})`;if(e)e.textContent=s;if(s<ls){ls=s;if(s<=5&&s>0)snd.tick()}};
+  if(op){let ls=99;const tick=()=>{const left=Math.max(0,G.ends-Date.now()),s=Math.ceil(left/1000);const t=$('#tm'),e=$('#sec');if(t)t.style.transform=`scaleX(${Math.min(1,left/(q.s*1000))})`;if(e)e.textContent=G.pv?'':s;if(s<ls){ls=s;if(s<=5&&s>0)snd.tick()}};
    const iv=setInterval(()=>{tick();if(Date.now()>=G.ends&&G.phase==='q'){clearInterval(iv);go('lock')}},100);tick();fx=()=>clearInterval(iv)}
   if(R.img)loadImg(q.id).then(im=>{const cv=$('#pic');if(!im||!cv)return;const z=P.zones[q.id]||{x:.5,y:.35,r:.13};if(!rv)return drawPic(cv,im,z,1);
    const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/2200);drawPic(cv,im,z,k<1?1-k*.98:0);if(k<1&&cv.isConnected)anim=requestAnimationFrame(f)};anim=requestAnimationFrame(f)})}
@@ -410,9 +422,23 @@ function screenApp(){
   d.addEventListener('dragover',e=>e.preventDefault());d.addEventListener('drop',e=>{e.preventDefault();const id=idOf(e);if(id&&e.dataTransfer.files[0])take(id,e.dataTransfer.files[0])});
   const onP=e=>{const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f&&act){e.preventDefault();take(act,f)}else if(f)toast('Klik først på det felt, billedet skal ind i')};addEventListener('paste',onP)}
 
+ /* --- gennemgang: hele quizzen på én side, og hop til et spørgsmål uden at røre det rigtige spil --- */
+ let held=null;
+ function endPv(){if(held){G=JSON.parse(held);held=null;lastKey='';save();sync()}}
+ function review(at){endPv();prepOpen=true;P.off=P.off||{};const d=document.createElement('div');d.className='prep rev';
+  const ans=q=>q.k==='mc'?`<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'y':''}">${'ABCD'[i]}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='order'?`<ul>${q.o.map((o,i)=>`<li>${i+1}. ${esc(o)}</li>`).join('')}</ul>`:`<p class="y">${esc(right(q))||'Ikke udfyldt endnu'}</p>`;
+  const kind={mc:'Multiple choice',num:'Tal, tættest på vinder',text:'Fritekst',order:'Rækkefølge'};
+  d.innerHTML=`<div class="in"><header><h1>Gennemgå spørgsmål</h1><button data-x="close">Luk</button></header><p>Her er hele quizzen med svar. Tryk på “Se på skærmen” for at se et spørgsmål, som gæsterne ser det. Fjern fluebenet, hvis et spørgsmål skal ud.</p><nav class="mini">${ROUNDS.map((R,i)=>`<button class="l" data-x="to" data-r="${i}">${i+1}. ${esc(R.t)}</button>`).join('')}</nav>
+  ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${R.q.map((q0,n)=>{const q=full(q0),miss=R.img?!haveImg[q.id]:R.music?!(q.m==='syng'?song(q).line:song(q).title):false;return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img||R.music?(q.lab||'Billede af '+q.acc[0][0]):q.q)}</h3><small>${kind[q.k]} · ${q.s} sekunder${miss?R.img?' · mangler billede':' · mangler sang':''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button></article>`}).join('')}</div></section>`).join('')}</div>`;
+  document.body.append(d);if(at)$('#rv'+at.r,d)?.scrollIntoView();
+  const close=()=>{d.remove();prepOpen=false;lastKey='';sync()};
+  const pv=(ph,r,i)=>{d.remove();prepOpen=false;held=JSON.stringify(G);G=JSON.parse(held);G.pv=1;G.hist=[];lastKey='';enter(ph,r,i)};
+  d.addEventListener('change',e=>{const a=e.target.closest('article');if(!a)return;e.target.checked?delete P.off[a.dataset.id]:P.off[a.dataset.id]=1;LS.set('prep',P);a.classList.toggle('off',!e.target.checked);const b=$('button',a);b.disabled=!e.target.checked||/mangler/.test($('small',a).textContent)});
+  d.addEventListener('click',e=>{const x=e.target.dataset.x,a=e.target.closest('article');snd.on();if(x==='close')close();else if(x==='to')$('#rv'+e.target.dataset.r,d).scrollIntoView({behavior:'smooth'});else if(x==='gold')pv('intro',3,0);else if(x==='see'){const r=+a.dataset.r;pv('q',r,list(r).findIndex(q=>q.id===a.dataset.id))}})}
+
  function hostBox(){const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in" style="max-width:520px;text-align:center"><h1>Værtens telefon</h1><div class="qr" style="margin:0 auto;background:#fff"></div><p>${net.kind==='mq'?'Scan med din egen iPhone, før gæsterne kommer. Koden giver adgang til svar og fjernbetjening.':'Åbn quizzen på din iPhone med samme Claude-konto, og vælg Vært.'}</p><button data-x="close">Luk</button></div>`;document.body.append(d);qrBox($('.qr',d),hostUrl(),'');$('button',d).onclick=()=>d.remove()}
 
- app.addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;snd.on();e.target.blur();if(t==='next')next();else if(t==='back')back();else if(t==='prep')prep();else if(t==='host')hostBox();else if(t==='fs'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fuld skærm er ikke tilladt her. Brug browserens egen.'))}catch(x){}}});
+ app.addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;snd.on();e.target.blur();if(t==='next')next();else if(t==='back')back();else if(t==='prep')prep();else if(t==='rev')review();else if(t==='host')hostBox();else if(t==='fs'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fuld skærm er ikke tilladt her. Brug browserens egen.'))}catch(x){}}});
  addEventListener('keydown',e=>{if(prepOpen||/INPUT|BUTTON/.test(e.target.tagName)||$('.prep'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft')back()});
 
  let tt;const wake=()=>{const e=$('.tools');if(!e)return;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{const x=$('.tools');if(x&&G.phase!=='lobby')x.classList.remove('on')},2500)};addEventListener('mousemove',wake);
@@ -424,6 +450,7 @@ function screenApp(){
   if(ch){save();sync()}});
  net.onup=()=>net.set&&sync();
  Promise.all(ROUNDS[1].q.map(async q=>{if(await loadImg(q.id))haveImg[q.id]=1})).then(()=>{lastKey='';sync()});
+ if(self.__rev){self.__rev=0;setTimeout(review,600)}
  self.__nq={next,back,get G(){return G},take:(id,b)=>putImg(id,b).then(()=>{haveImg[id]=1}),P};
 }
 
@@ -544,12 +571,13 @@ async function start(role,room,key){
  if(!net)return fail('Log ind på Claude for at være med, og åbn linket igen.');
  let told=0;net.onerr=e=>{if(told++)return;toast(e&&e.code==='invalid_argument'?'Du har ikke adgang til at svare endnu. Værten skal invitere dig som redaktør.':'Forbindelsen driller. Genindlæs siden, hvis det ikke går over.')};
  if(role==='skaerm'){snd.on();screenApp()}else if(role==='vaert')hostApp();else playerApp()}
+function own(g){let r=LS.get('room',null);if(!r){r={c:uid(4),k:uid(10)};LS.set('room',r)}location.hash='skaerm';start(g,r.c,r.k)}
 function choose(full){app.innerHTML=`<div class="pick"><h1>Nytårsquiz 2026</h1><p>Hvad skal denne enhed være?</p>${full?'<button data-g="skaerm" class="main">Storskærm<small>Computeren ved tv’et. Den holder styr på spillet.</small></button>':''}${inClaude?'<button data-g="vaert">Vært<small>Din iPhone som fjernbetjening med facit.</small></button><button data-g="spil">Deltager<small>Svar fra telefonen.</small></button>':'<p style="margin-top:14px">Eller vær med som deltager:</p><form class="join" id="cf"><input type="text" id="rc" maxlength="5" placeholder="Koden på skærmen" aria-label="Koden på skærmen" autocapitalize="characters" autocomplete="off"><button>Vær med</button></form>'}</div>`;
- app.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;app.onclick=null;const g=b.dataset.g;if(!inClaude){let r=LS.get('room',null);if(!r){r={c:uid(4),k:uid(10)};LS.set('room',r)}location.hash='skaerm';start(g,r.c,r.k)}else start(g)};
+ app.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;app.onclick=null;const g=b.dataset.g;if(!inClaude){own(g)}else start(g)};
  if($('#cf'))$('#cf').onsubmit=e=>{e.preventDefault();const c=$('#rc').value.trim().toLowerCase();if(c.length>=4){app.onclick=null;location.hash='spil-'+c;start('spil',c,'')}}}
 async function boot(){const h=location.hash.slice(1),m=h.split('-');
  if(inClaude){if(['skaerm','vaert','spil'].includes(h))return start(h);const u=await self.claude.use('user').catch(()=>null);const own=u?await u.isOwner():false;return own?choose(true):start('spil')}
- if(m[0]==='spil'&&m[1])return start('spil',m[1],'');if(m[0]==='vaert'&&m[2])return start('vaert',m[1],m[2]);choose(true)}
+ if(h==='gennemgang'){self.__rev=1;return own('skaerm')}if(m[0]==='spil'&&m[1])return start('spil',m[1],'');if(m[0]==='vaert'&&m[2])return start('vaert',m[1],m[2]);choose(true)}
 boot();
 }
 </script>
