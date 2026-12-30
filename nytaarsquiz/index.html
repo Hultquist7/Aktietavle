@@ -76,7 +76,7 @@ body[data-r="3"] .sr:first-child .b{background:#fff}
 .tv h1{font-size:clamp(40px,7.4vw,150px)}
 .tv h2{font-size:clamp(28px,4.3vw,84px)}
 .tv .lead{font-size:clamp(18px,2.1vw,38px);max-width:36em;margin:0}
-.tv .tools{position:fixed;right:14px;bottom:12px;display:flex;gap:8px;z-index:20;opacity:0;transition:opacity .3s}
+.tv .tools{position:fixed;left:14px;right:14px;bottom:12px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;z-index:20;opacity:0;transition:opacity .3s}
 .tv .tools.on{opacity:.9}
 .tv .tools:hover,.tv .tools:focus-within{opacity:1}
 .tv .tools button{min-height:40px;padding:6px 14px;font-size:15px;background:rgba(0,0,0,.45)}
@@ -161,7 +161,7 @@ details summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px}
 #pvb{position:fixed;left:14px;bottom:12px;z-index:25;display:flex;gap:8px;align-items:center;background:var(--ink);color:#0a2226;border-radius:18px;padding:8px 8px 8px 16px}
 #pvb button{min-height:44px;padding:8px 14px;background:#0a2226;color:#fff;font-size:15px}
 .rev .ql{display:grid;gap:10px;margin-top:12px}
-.rev article{background:#fff;border-radius:18px;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:start}
+.rev article{background:#fff;border-radius:18px;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:16px;align-items:start}
 .rev article.off>div{opacity:.4}
 .rev h3{font:900 18px/1.3 Figtree,sans-serif;letter-spacing:0}
 .rev small{display:block;color:#5b6664;margin:2px 0 6px;font-size:14px}
@@ -169,6 +169,23 @@ details summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px}
 .rev .y{font-weight:900;color:#a31f35}
 .prep .on{display:flex;align-items:center;gap:8px;min-height:44px}.on input{width:22px;height:22px}
 @media(max-width:640px){.rev article{grid-template-columns:minmax(0,1fr)}}
+/* ---------- faner og ret spørgsmål ---------- */
+.faner{display:flex;flex-wrap:wrap;gap:4px;border-bottom:3px solid #14262a}
+.prep .faner button{background:none;color:#14262a;border-radius:14px 14px 0 0}
+.prep .faner button[aria-current]{background:#14262a;color:#fff}
+.ret details{background:#fff;border-radius:18px;margin-top:10px}
+.ret summary{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:14px 18px;font-size:18px;line-height:1.3;list-style:none}
+.ret summary::-webkit-details-marker{display:none}
+.ret summary::after{content:"Ret";font-size:15px;background:#e9e0cb;border-radius:12px;padding:8px 14px}
+.ret details[open] summary::after{content:"Luk"}
+.ret summary span{flex:1}.ret summary small{color:#a31f35;font-size:14px;text-align:right}
+.ret details .f{padding:4px 18px 20px}
+.ret textarea,.ret select,.prep input[type=number]{width:100%;font:inherit;font-size:17px;font-weight:500;background:#f7f1e3;color:#14262a;border:0;border-radius:14px;padding:10px 14px;min-height:46px;resize:vertical}
+.ret textarea:focus-visible,.ret select:focus-visible,.ret summary:focus-visible{outline:4px solid #b5283e;outline-offset:2px}
+.ret fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}.ret legend{font-weight:700;font-size:15px;padding:0 0 6px}
+.ov{display:flex;align-items:center;gap:12px}.ov input[type=radio]{width:24px;height:24px;flex:none;accent-color:#b5283e}.ov b{width:1em}
+.to{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ret label.on{display:flex;font-weight:500}
 /* ---------- klargøring ---------- */
 .prep{position:fixed;inset:0;background:#f7f1e3;color:#14262a;overflow:auto;z-index:30;color-scheme:light}
 .prep .in{max-width:1080px;margin:0 auto;padding:28px 20px 60px;display:grid;gap:22px}
@@ -343,11 +360,18 @@ function screenApp(){
  const him=Himmel(true);
  const save=()=>{if(!G.pv)LS.set('game',G)};
  const song=q=>P.music[q.id]||{};
+ /* spørgsmålene i runde r med værtens rettelser (P.edit), nye spørgsmål (P.nye) og rækkefølge (P.ord) */
+ const qs=r=>{const o=(P.ord||{})[r]||[],a=[...ROUNDS[r].q,...((P.nye||{})[r]||[])],n=q=>{const i=o.indexOf(q.id);return i<0?1e3+a.indexOf(q):i};return [...a].sort((x,y)=>n(x)-n(y)).map(q=>({...q,...((P.edit||{})[q.id]||{})}))};
+ const mangel=(q,R)=>{if(R.music)return (q.m==='syng'?song(q).line:song(q).title)?'':'mangler sang';if(!String(q.q||'').trim())return 'mangler spørgsmål';
+  if(q.k==='mc'){const o=q.o.map(x=>String(x).trim());if(o.filter(Boolean).length<2)return 'mangler svarmuligheder';if(!o[q.a])return 'mangler det rigtige svar'}
+  if(q.k==='order'&&q.o.filter(x=>String(x).trim()).length<3)return 'mangler ting at sætte i rækkefølge';if(q.k==='num'&&!Number.isFinite(q.a))return 'mangler svar';
+  if(q.k==='text'&&!(P.txt[q.id]||'').trim()&&!q.acc.some(l=>l.some(x=>String(x).trim())))return 'mangler svar';return R.img&&!haveImg[q.id]?'mangler billede':''};
  const full=q=>{if(!q)return q;const c={...q};
-  if(P.txt[q.id]&&P.txt[q.id].trim()){c.acc=[P.txt[q.id].split(/[,;]/).map(s=>s.trim()).filter(Boolean)];if(c.acc[0][0]!==q.acc[0][0])c.f=''}
+  if(c.k==='mc'){const keep=c.o.map((x,i)=>[String(x).trim(),i]).filter(x=>x[0]);c.a=keep.findIndex(x=>x[1]===c.a);c.o=keep.map(x=>x[0])}else if(c.k==='order')c.o=c.o.map(x=>String(x).trim()).filter(Boolean);
+  if(P.txt[q.id]&&P.txt[q.id].trim()){c.acc=[P.txt[q.id].split(/[,;]/).map(s=>s.trim()).filter(Boolean)];if(c.acc[0]?.[0]!==(q.acc[0]||[])[0]&&((P.edit||{})[q.id]||{}).f==null)c.f=''}
   if(q.m){const s=song(q);c.acc=q.m==='syng'?[[s.line||'']]:[[s.title||''],[s.artist||'']];c.f='';if(q.m==='syng')c.f=[s.title,s.artist].filter(Boolean).join(' · ')}
   return c};
- const list=r=>{const R=ROUNDS[r];return R.q.filter(q=>!(P.off||{})[q.id]).filter(q=>R.img?haveImg[q.id]:R.music?(q.m==='syng'?song(q).line:song(q).title):true).map(full)};
+ const list=r=>{const R=ROUNDS[r];return qs(r).filter(q=>!(P.off||{})[q.id]&&!mangel(q,R)).map(full)};
  const cur=()=>list(G.r)[G.i];
  const right=q=>q.k==='mc'?q.o[q.a]:q.k==='num'?fmt(q.a,q.dec)+(q.u?' '+q.u:''):q.k==='order'?q.o.join(' → '):q.acc.map(a=>a[0]).filter(Boolean).join(' · ');
  const show=(q,v)=>v==null||v===''?'':q.k==='mc'?q.o[v]:q.k==='num'?fmt(v,0):q.k==='order'?v.map(x=>q.o[x]).join(' → '):String(v);
@@ -399,8 +423,8 @@ function screenApp(){
  /* --- tegning --- */
  const clean=()=>{cancelAnimationFrame(anim);if(fx){fx();fx=null}};
  const bar=x=>`<div class="bar"><span>Runde ${G.r+1} · ${esc(ROUNDS[G.r].t)}</span><span class="sp"></span>${x||''}</div>`;
- const tools=`<div class="tools"><button data-t="rev">Gennemgå spørgsmål</button><button data-t="prep">Klargør billeder og sange</button><button data-t="host">Vært</button><button data-t="fs">Fuld skærm</button><button data-t="back">Tilbage</button><button data-t="next">Næste</button></div>`;
- function render(){$('#pvb')?.remove();if(G.pv){const b=document.createElement('div');b.id='pvb';b.innerHTML='<b>Prøvevisning</b><button data-p="b">Tilbage</button><button data-p="n">Næste</button><button data-p="o">Til oversigten</button>';b.onclick=e=>{const p=e.target.dataset.p;e.target.blur();if(p==='n')next();else if(p==='b')back();else if(p==='o')review({r:G.r})};document.body.append(b)}
+ const tools=`<div class="tools"><button data-t="rev">Gennemgå spørgsmål</button><button data-t="ret">Ret spørgsmål</button><button data-t="prep">Klargør billeder og sange</button><button data-t="host">Vært</button><button data-t="fs">Fuld skærm</button><button data-t="back">Tilbage</button><button data-t="next">Næste</button></div>`;
+ function render(){$('#pvb')?.remove();if(G.pv){const b=document.createElement('div');b.id='pvb';b.innerHTML='<b>Prøvevisning</b><button data-p="b">Tilbage</button><button data-p="n">Næste</button><button data-p="o">Til oversigten</button>';b.onclick=e=>{const p=e.target.dataset.p;e.target.blur();if(p==='n')next();else if(p==='b')back();else if(p==='o')pvRet?edit(pvRet.r,pvRet.id):review({r:G.r})};document.body.append(b)}
   document.body.dataset.r=G.phase==='lobby'||G.phase==='final'?'':G.r;
   const q=['q','lock','reveal'].includes(G.phase)?cur():null,key=[G.ep,G.phase,G.r,G.i].join();
   if(key===lastKey)return patch(q);lastKey=key;clean();him.vis(G.phase,G.r);
@@ -423,7 +447,7 @@ function screenApp(){
   if(q.k==='mc')body=`<h2>${esc(q.q)}</h2><div class="opts">${q.o.map((o,i)=>`<div class="opt ${rv?(i===q.a?'ok':'no'):''}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span>${rv?`<span class="who">${who(i)}</span>`:''}</div>`).join('')}</div>`;
   else if(q.k==='order'){const pm=shuffle(q.id,q.o.length);body=`<h2>${esc(q.q)}</h2><div class="opts">${(rv?q.o:pm.map(x=>q.o[x])).map((o,i)=>`<div class="opt ${rv?'ok':''}"><b>${rv?i+1:'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>`}
   else if(R.img)body=`<div class="pic"><canvas id="pic"></canvas><div style="display:grid;gap:3vh">${rv?`<div class="answer" style="font-size:clamp(26px,3vw,60px);overflow-wrap:anywhere">${esc(right(q))}</div>`:`<h2>${esc(q.q)}</h2><p class="lead">Skriv navnet på telefonen.</p>`}${rv?`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`:''}</div></div>`;
-  else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">Svar i ${esc(q.u)}. Tættest på vinder.</p>`:''}`;
+  else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">${q.u?`Svar i ${esc(q.u)}. `:''}Tættest på vinder.</p>`:''}`;
   if(rv&&!R.img)body+=`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`;
   app.innerHTML=`<div class="tv">${bar(`<span id="cnt"></span>${op?'<span class="cnt" id="sec"></span>':G.phase==='lock'?'<span class="cnt">Lukket</span>':''}`)}<div class="stage">${body}${time}</div>${tools}</div>`;
   if(rv)him.svar('.opt.ok,.answer',G.r);
@@ -440,10 +464,13 @@ function screenApp(){
  function gold(){app.innerHTML=`<div class="tv gold"><canvas id="fx" style="z-index:0"></canvas><canvas id="fx3" style="position:absolute;inset:0;width:100%;height:100%"></canvas>${STAD}<canvas id="fx2" style="position:absolute;inset:0;width:100%;height:100%;z-index:2"></canvas>${tools}<h1 style="position:absolute;clip-path:inset(50%)">Guldfest i Aarhus!</h1></div>`;kamp($('.tv .st canvas'));const fy=Fyr($('#fx3')),stop=rocket($('#fx'),$('#fx2'),$('.tv .st')),ti=setTimeout(()=>fy.set({rate:2.4,styrke:1.1,col:FARVE[3],top:.06,bund:.5,fra:.74}),rolig()?0:9800);him.over.stop();fx=()=>{stop();clearTimeout(ti);fy.set({rate:0})}}
 
  /* --- klargøring --- */
- function prep(){prepOpen=true;const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in"><header><h1>Klargør billeder og sange</h1><button data-x="close">Færdig</button></header>
+ const soeg=q=>q.find&&!P.txt[q.id]?q.find:((P.txt[q.id]||(q.acc[0]||[])[0]||'person').split(/[,;]/)[0]+' 2026');
+ const faner=a=>`<nav class="faner" aria-label="Klargøring">${[['rev','Gennemgå'],['ret','Ret spørgsmål'],['prep','Billeder og sange']].map(([k,t])=>`<button data-tab="${k}" ${k===a?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;
+ document.addEventListener('click',e=>{const t=e.target.dataset?.tab;if(!t||e.target.getAttribute('aria-current'))return;$('.prep [data-x=close]')?.click();({rev:review,ret:edit,prep})[t]()});
+ function prep(){prepOpen=true;const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in"><header><h1>Klargør billeder og sange</h1><button data-x="close">Færdig</button></header>${faner('prep')}
   <p>Alt gemmes i browseren på denne computer. Gør det derfor på den computer og i den browser, der skal være storskærm.</p>
   <h2>Runde 2: billeder fra 2026</h2><p>Find et billede, kopiér det, klik på feltet og sæt ind med Cmd+V eller Ctrl+V. Du kan også trække en fil ind. Klik så på personens ansigt, og justér størrelsen.</p>
-  ${ROUNDS[1].q.map(q=>`<section class="card" data-id="${q.id}"><div class="im"></div><div class="f"><label>Rigtigt svar (flere stavemåder med komma)<input type="text" data-k="txt" id="t-${q.id}" value="${esc(P.txt[q.id]||q.acc[0].join(', '))}"></label><label>Sløringens størrelse<input type="range" min="4" max="40" id="z-${q.id}" value="${Math.round((P.zones[q.id]||{r:.13}).r*100)}"></label><a href="https://www.google.com/search?udm=2&q=${encodeURIComponent(q.find)}" target="_blank" rel="noopener">Søg billede: ${esc(q.find)}</a><div class="mini"><button class="l" data-x="file">Vælg fil</button><button class="l" data-x="del">Fjern billede</button></div></div></section>`).join('')}
+  ${qs(1).map(q=>`<section class="card" data-id="${q.id}"><div class="im"></div><div class="f"><label>Rigtigt svar (flere stavemåder med komma)<input type="text" data-k="txt" id="t-${q.id}" value="${esc(P.txt[q.id]||(q.acc[0]||[]).join(', '))}"></label><label>Sløringens størrelse<input type="range" min="4" max="40" id="z-${q.id}" value="${Math.round((P.zones[q.id]||{r:.13}).r*100)}"></label><a href="https://www.google.com/search?udm=2&q=${encodeURIComponent(soeg(q))}" target="_blank" rel="noopener">Søg billede: ${esc(soeg(q))}</a><div class="mini"><button class="l" data-x="file">Vælg fil</button><button class="l" data-x="del">Fjern billede</button></div></div></section>`).join('')}
   <h2>Runde 4: lyden, når raketten springer</h2><p>Raketten springer med et brag. Du kan bruge din egen lydfil i stedet, for eksempel en optagelse fra stadion.</p>
   <div class="card" style="grid-template-columns:minmax(0,1fr)"><p id="kst" role="status"></p><div class="mini" style="align-items:end"><button data-x="kplay">Afspil lyden</button><button class="l" data-x="kfil">Vælg lydfil</button><button class="l" data-x="kdel">Brug braget igen</button><label>Start i filen (sekunder)<input type="number" id="ks" min="0" step="0.5" value="${LS.get('korstart',0)}" style="background:#f7f1e3;min-height:46px;font-size:17px"></label></div></div>
   <h2>Runde 5: musikquiz</h2><p>Sange uden titel springes over. Musikken afspiller du selv ved siden af.</p>
@@ -456,7 +483,7 @@ function screenApp(){
   const paint=async id=>{const c=$(`[data-id="${id}"]`,d),im=await loadImg(id),b=$('.im',c);if(!im){b.innerHTML='<div class="drop" tabindex="0" role="button">Klik her, og sæt billedet ind</div>';return}
    if(!$('canvas',b))b.innerHTML='<canvas></canvas>';drawPic($('canvas',b),im,P.zones[id]=P.zones[id]||{x:.5,y:.35,r:.13},1)};
   const take=async(id,f)=>{if(!f||!/^image\//.test(f.type)){toast('Det var ikke et billede');return}act=id;await putImg(id,f);if(!bmp[id]){toast('Billedet kunne ikke åbnes. Prøv en JPG eller PNG.');await putImg(id,null);return}haveImg[id]=1;await paint(id);LS.set('prep',P)};
-  ROUNDS[1].q.forEach(q=>paint(q.id));
+  qs(1).forEach(q=>paint(q.id));
   const idOf=e=>e.target.closest('[data-id]')?.dataset.id;
   d.addEventListener('click',async e=>{const id=idOf(e),x=e.target.dataset.x;if(id)act=id;
    if(x==='kplay'){stopK&&stopK();stopK=stadion()}else if(x==='kfil'){$('#kf',d).value='';$('#kf',d).click()}else if(x==='kdel'){const db=await idb;if(db)await new Promise(r=>{const t=db.transaction('img','readwrite');t.objectStore('img').delete('korlyd');t.oncomplete=r});delete korBuf.own;kst()}else if(x==='close'){stopK&&stopK();d.remove();prepOpen=false;removeEventListener('paste',onP);LS.set('prep',P);lastKey='';sync()}
@@ -472,20 +499,64 @@ function screenApp(){
  /* --- gennemgang: hele quizzen på én side, og hop til et spørgsmål uden at røre det rigtige spil --- */
  let held=null;
  function endPv(){if(held){G=JSON.parse(held);held=null;lastKey='';save();sync()}}
+ let pvRet=null;const visPv=(ph,r,i,ret)=>{pvRet=ret;prepOpen=false;held=JSON.stringify(G);G=JSON.parse(held);G.pv=1;G.hist=[];lastKey='';enter(ph,r,i)};
  function review(at){endPv();prepOpen=true;P.off=P.off||{};const d=document.createElement('div');d.className='prep rev';
   const ans=q=>q.k==='mc'?`<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'y':''}">${'ABCD'[i]}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='order'?`<ul>${q.o.map((o,i)=>`<li>${i+1}. ${esc(o)}</li>`).join('')}</ul>`:`<p class="y">${esc(right(q))||'Ikke udfyldt endnu'}</p>`;
   const kind={mc:'Multiple choice',num:'Tal, tættest på vinder',text:'Fritekst',order:'Rækkefølge'};
-  d.innerHTML=`<div class="in"><header><h1>Gennemgå spørgsmål</h1><button data-x="close">Luk</button></header><p>Her er hele quizzen med svar. Tryk på “Se på skærmen” for at se et spørgsmål, som gæsterne ser det. Fjern fluebenet, hvis et spørgsmål skal ud.</p><nav class="mini">${ROUNDS.map((R,i)=>`<button class="l" data-x="to" data-r="${i}">${i+1}. ${esc(R.t)}</button>`).join('')}</nav>
-  ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${ri===2?'<p style="margin-top:8px"><button data-x="dbl">Se 2x-fyrværkeriet</button></p>':''}${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${R.q.map((q0,n)=>{const q=full(q0),miss=R.img?!haveImg[q.id]:R.music?!(q.m==='syng'?song(q).line:song(q).title):false;return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img||R.music?(q.lab||'Billede af '+q.acc[0][0]):q.q)}</h3><small>${kind[q.k]} · ${q.s} sekunder${miss?R.img?' · mangler billede':' · mangler sang':''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button></article>`}).join('')}</div></section>`).join('')}</div>`;
+  d.innerHTML=`<div class="in"><header><h1>Gennemgå spørgsmål</h1><button data-x="close">Luk</button></header>${faner('rev')}<p>Her er hele quizzen med svar. Tryk på “Se på skærmen” for at se et spørgsmål, som gæsterne ser det. Fjern fluebenet, hvis et spørgsmål skal ud.</p><nav class="mini">${ROUNDS.map((R,i)=>`<button class="l" data-x="to" data-r="${i}">${i+1}. ${esc(R.t)}</button>`).join('')}</nav>
+  ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${ri===2?'<p style="margin-top:8px"><button data-x="dbl">Se 2x-fyrværkeriet</button></p>':''}${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${qs(ri).map((q0,n)=>{const q=full(q0),miss=mangel(q0,R);return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img||R.music?(q.lab||'Billede af '+((q.acc[0]||[])[0]||'…')):q.q||'Uden tekst')}</h3><small>${kind[q.k]} · ${q.s} sekunder${miss?' · '+miss:''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button>${R.music?'':`<button class="l" data-x="ret">Ret</button>`}</article>`}).join('')}</div></section>`).join('')}</div>`;
   document.body.append(d);if(at)$('#rv'+at.r,d)?.scrollIntoView();
   const close=()=>{d.remove();prepOpen=false;lastKey='';sync()};
-  const pv=(ph,r,i)=>{d.remove();prepOpen=false;held=JSON.stringify(G);G=JSON.parse(held);G.pv=1;G.hist=[];lastKey='';enter(ph,r,i)};
-  d.addEventListener('change',e=>{const a=e.target.closest('article');if(!a)return;e.target.checked?delete P.off[a.dataset.id]:P.off[a.dataset.id]=1;LS.set('prep',P);a.classList.toggle('off',!e.target.checked);const b=$('button',a);b.disabled=!e.target.checked||/mangler/.test($('small',a).textContent)});
-  d.addEventListener('click',e=>{const x=e.target.dataset.x,a=e.target.closest('article');snd.on();if(x==='close')close();else if(x==='to')$('#rv'+e.target.dataset.r,d).scrollIntoView({behavior:'smooth'});else if(x==='dbl')dobbelt('Sådan ser det ud, når nogen rammer plet');else if(x==='gold')pv('intro',3,0);else if(x==='see'){const r=+a.dataset.r;pv('q',r,list(r).findIndex(q=>q.id===a.dataset.id))}})}
+  const pv=(ph,r,i)=>{d.remove();visPv(ph,r,i,null)};
+  d.addEventListener('change',e=>{const a=e.target.closest('article');if(!a)return;e.target.checked?delete P.off[a.dataset.id]:P.off[a.dataset.id]=1;LS.set('prep',P);a.classList.toggle('off',!e.target.checked);const b=$('[data-x=see]',a);b.disabled=!e.target.checked||/mangler/.test($('small',a).textContent)});
+  d.addEventListener('click',e=>{const x=e.target.dataset.x,a=e.target.closest('article');snd.on();if(x==='close')close();else if(x==='to')$('#rv'+e.target.dataset.r,d).scrollIntoView({behavior:'smooth'});else if(x==='dbl')dobbelt('Sådan ser det ud, når nogen rammer plet');else if(x==='ret'){close();edit(+a.dataset.r,a.dataset.id)}else if(x==='gold')pv('intro',3,0);else if(x==='see'){const r=+a.dataset.r;pv('q',r,list(r).findIndex(q=>q.id===a.dataset.id))}})}
+
+ /* --- ret spørgsmål: gemmer hver ændring med det samme i denne browser --- */
+ function edit(r0=0,open){endPv();prepOpen=true;['edit','nye','ord','off'].forEach(k=>P[k]=P[k]||{});let r=r0;
+  const d=document.createElement('div');d.className='prep ret';d.innerHTML=`<div class="in"><header><h1>Ret spørgsmål</h1><button data-x="close">Færdig</button></header>${faner('ret')}
+   <p>Tryk på et spørgsmål for at rette det. Alt gemmes med det samme i denne browser, så ret på den computer, der skal være storskærm.</p><nav class="mini" id="rr"></nav><div id="rl"></div>
+   <div class="mini">${inClaude?'':'<button class="l" data-x="gem">Gem en kopi som fil</button>'}<button class="l" data-x="hent">Hent en kopi fra fil</button></div><input type="file" accept="application/json,.json" hidden></div>`;document.body.append(d);
+  const L=$('#rl',d),find=id=>qs(r).find(q=>q.id===id),gem=()=>LS.set('prep',P);
+  const upd=(id,o)=>{P.edit[id]={...(P.edit[id]||{}),...o};gem()};
+  const tit=(q,n)=>`${n+1}. ${ROUNDS[r].img?'Billede af '+(full(q).acc[0]?.[0]||'…'):q.q||'Nyt spørgsmål'}`;
+  const stat=q=>[P.off[q.id]?'slået fra':'',mangel(q,ROUNDS[r]),q.ny?'nyt':(P.edit[q.id]||P.txt[q.id])?'rettet':''].filter(Boolean).join(' · ');
+  const inp=(f,l,v,x='')=>`<label>${l}<input type="text" data-f="${f}" value="${esc(v)}" ${x}></label>`;
+  const krop=q=>{const im=ROUNDS[r].img,o=[...(q.o||[])];while(o.length<4)o.push('');
+   const svar=q.k==='mc'?`<fieldset><legend>Svarmuligheder. Markér det rigtige.</legend>${o.map((x,i)=>`<div class="ov"><input type="radio" name="a-${q.id}" data-f="a" data-i="${i}" ${q.a===i?'checked':''} aria-label="${'ABCD'[i]} er rigtigt"><b>${'ABCD'[i]}</b><input type="text" data-f="o" data-i="${i}" value="${esc(x)}" aria-label="Svarmulighed ${'ABCD'[i]}"></div>`).join('')}</fieldset>`
+    :q.k==='order'?`<fieldset><legend>Skriv dem i den rigtige rækkefølge. De bliver blandet for gæsterne.</legend>${o.map((x,i)=>`<div class="ov"><b>${i+1}</b><input type="text" data-f="o" data-i="${i}" value="${esc(x)}" aria-label="Nummer ${i+1}"></div>`).join('')}</fieldset>`
+    :q.k==='num'?`<div class="to">${inp('num','Rigtigt tal',Number.isFinite(q.a)?String(q.a).replace('.',','):'','inputmode="decimal"')}${inp('u','Enhed, for eksempel år eller kroner',q.u||'')}</div><label class="on"><input type="checkbox" data-f="neg" ${q.neg?'checked':''}> Vis en +/− knap på telefonerne (nødvendig, hvis svaret er et minustal)</label>`
+    :inp('acc','Rigtigt svar. Skriv flere godkendte stavemåder med komma imellem.',P.txt[q.id]||(q.acc[0]||[]).join(', '));
+   return `<div class="f">${im?'':`<div class="to"><label>Type<select data-f="k">${[['mc','Multiple choice'],['num','Tal, tættest på vinder'],['text','Fritekst'],['order','Rækkefølge']].map(([k,t])=>`<option value="${k}" ${q.k===k?'selected':''}>${t}</option>`).join('')}</select></label>`}<label>Sekunder til at svare<input type="number" data-f="s" min="5" max="300" value="${q.s}"></label>${im?'':'</div>'}
+    <label>Spørgsmål<textarea data-f="q" rows="2">${esc(q.q)}</textarea></label>${svar}<label>Tekst, der vises sammen med svaret (kan være tom)<textarea data-f="f" rows="2">${esc(full(q).f||'')}</textarea></label>
+    <label class="on"><input type="checkbox" data-f="on" ${P.off[q.id]?'':'checked'}> Med i quizzen</label>
+    <div class="mini"><button data-x="see">Se på skærmen</button><button class="l" data-x="op">Flyt op</button><button class="l" data-x="ned">Flyt ned</button>${im?'<button class="l" data-tab="prep">Skift billede</button>':''}${q.ny?'<button class="l" data-x="slet">Slet spørgsmålet</button>':'<button class="l" data-x="org">Gendan det oprindelige</button>'}</div></div>`};
+  const draw=(op)=>{const R=ROUNDS[r];$('#rr',d).innerHTML=ROUNDS.map((x,i)=>`<button class="${i===r?'':'l'}" data-x="r" data-r="${i}" ${i===r?'aria-current="true"':''}>${i+1}. ${esc(x.t)}</button>`).join('');
+   if(R.music){L.innerHTML='<p>Sange retter du under fanen Billeder og sange.</p><p style="margin-top:12px"><button data-tab="prep">Gå til sangene</button></p>';return}
+   L.innerHTML=qs(r).map((q,n)=>`<details data-id="${q.id}" ${q.id===op?'open':''}><summary><span>${esc(tit(q,n))}</span><small>${esc(stat(q))}</small></summary>${krop(q)}</details>`).join('')+`<p style="margin-top:14px"><button data-x="ny">Tilføj nyt spørgsmål i runde ${r+1}</button></p>`;
+   if(op)$(`[data-id="${op}"]`,L)?.scrollIntoView({block:'start'})};
+  const head=c=>{const q=find(c.dataset.id),n=qs(r).findIndex(x=>x.id===q.id);$('summary span',c).textContent=tit(q,n);$('summary small',c).textContent=stat(q)};
+  d.addEventListener('input',e=>{const t=e.target,f=t.dataset.f,c=t.closest('details');if(!f||!c)return;const id=c.dataset.id,q=find(id);
+   if(f==='k')return;if(f==='on'){t.checked?delete P.off[id]:P.off[id]=1;gem()}
+   else if(f==='o'){const o=[...(q.o||[])];while(o.length<4)o.push('');o[+t.dataset.i]=t.value.slice(0,80);upd(id,{o})}else if(f==='a')upd(id,{a:+t.dataset.i});
+   else if(f==='num'){const v=parseNum(t.value),dec=(t.value.split(',')[1]||'').trim().length,o={a:v==null?null:v,dec};if(v<0){o.neg=1;$('[data-f=neg]',c).checked=true}upd(id,o)}
+   else if(f==='neg')upd(id,{neg:t.checked?1:0});else if(f==='s'){const v=Math.round(+t.value);if(v>=5&&v<=300)upd(id,{s:v})}
+   else if(f==='acc'){if(ROUNDS[r].img){P.txt[id]=t.value;gem()}else{delete P.txt[id];upd(id,{acc:[t.value.split(/[,;]/).map(x=>x.trim()).filter(Boolean)]})}}
+   else upd(id,{[f]:t.value.slice(0,400)});head(c)});
+  d.addEventListener('change',e=>{const t=e.target,c=t.closest('details');if(t.dataset.f==='k'){const q=find(c.dataset.id),k=t.value,o={k};if(k==='mc'){o.o=q.o||['','','',''];o.a=Number.isInteger(q.a)&&q.a>=0&&q.a<4?q.a:0}if(k==='order')o.o=q.o||['','','',''];if(k==='num'){o.a=q.k==='num'?q.a:null;o.u=q.u||''}if(k==='text')o.acc=q.acc||[[]];upd(q.id,o);draw(q.id)}
+   if(t.type==='file'&&t.files[0])t.files[0].text().then(x=>{const o=JSON.parse(x);if(!o||o.type!=='nytaarsquiz'||!o.prep||typeof o.prep!=='object')throw 0;P={zones:{},txt:{},music:{},edit:{},nye:{},ord:{},off:{},...o.prep};self.__nq.P=P;gem();draw();toast('Kopien er hentet. Billeder følger ikke med.')}).catch(()=>toast('Filen kunne ikke bruges. Vælg en kopi, der er gemt herfra.'))});
+  d.addEventListener('click',e=>{const t=e.target,x=t.dataset.x,c=t.closest('details'),id=c&&c.dataset.id;if(!x)return;snd.on();
+   if(x==='close'){d.remove();prepOpen=false;lastKey='';sync()}else if(x==='r'){r=+t.dataset.r;draw()}
+   else if(x==='ny'){const q={id:'n'+uid(8),ny:1,k:ROUNDS[r].img?'text':'mc',s:ROUNDS[r].img?45:30,q:ROUNDS[r].img?'Hvem er sløret?':'',o:['','','',''],a:0,acc:[[]],f:''};(P.nye[r]=P.nye[r]||[]).push(q);gem();draw(q.id);$(`[data-id="${q.id}"] ${ROUNDS[r].img?'[data-f=acc]':'textarea'}`,L).focus()}
+   else if(x==='op'||x==='ned'){const a=qs(r).map(q=>q.id),i=a.indexOf(id),j=i+(x==='op'?-1:1);if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];P.ord[r]=a;gem();draw(id)}
+   else if(x==='slet'||x==='org'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tryk igen for at bekræfte';return}if(x==='slet'){P.nye[r]=P.nye[r].filter(q=>q.id!==id);putImg(id,null);delete haveImg[id]}delete P.edit[id];delete P.txt[id];delete P.off[id];gem();draw(x==='org'?id:null)}
+   else if(x==='see'){const i=list(r).findIndex(q=>q.id===id);if(i<0){const m=mangel(find(id),ROUNDS[r]);toast(P.off[id]?'Spørgsmålet er slået fra. Sæt flueben ved Med i quizzen først.':'Kan ikke vises endnu: '+m+'.');return}d.remove();visPv('q',r,i,{r,id})}
+   else if(x==='hent'){const f=$('input[type=file]',d);f.value='';f.click()}
+   else if(x==='gem'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({type:'nytaarsquiz',prep:P})],{type:'application/json'}));a.download='nytaarsquiz-mine-spoergsmaal.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}});
+  draw(open)}
 
  function hostBox(){const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in" style="max-width:520px;text-align:center"><h1>Værtens telefon</h1><div class="qr" style="margin:0 auto;background:#fff"></div><p>${net.kind==='mq'?'Scan med din egen iPhone, før gæsterne kommer. Koden giver adgang til svar og fjernbetjening.':'Åbn quizzen på din iPhone med samme Claude-konto, og vælg Vært.'}</p><button data-x="close">Luk</button></div>`;document.body.append(d);qrBox($('.qr',d),hostUrl(),'');$('button',d).onclick=()=>d.remove()}
 
- app.addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;snd.on();e.target.blur();if(t==='next')next();else if(t==='back')back();else if(t==='prep')prep();else if(t==='rev')review();else if(t==='host')hostBox();else if(t==='fs'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fuld skærm er ikke tilladt her. Brug browserens egen.'))}catch(x){}}});
+ app.addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;snd.on();e.target.blur();if(t==='next')next();else if(t==='back')back();else if(t==='prep')prep();else if(t==='rev')review();else if(t==='ret')edit();else if(t==='host')hostBox();else if(t==='fs'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fuld skærm er ikke tilladt her. Brug browserens egen.'))}catch(x){}}});
  addEventListener('keydown',e=>{if(prepOpen||/INPUT|BUTTON/.test(e.target.tagName)||$('.prep'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft')back()});
 
  let tt;const wake=()=>{const e=$('.tools');if(!e)return;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{const x=$('.tools');if(x&&G.phase!=='lobby')x.classList.remove('on')},2500)};addEventListener('mousemove',wake);
@@ -496,8 +567,8 @@ function screenApp(){
   const q=cur();if(q&&(G.phase==='q'||(G.phase==='lock'&&Date.now()-lockAt<1500))){const v=(d.a||{})[q.id];const A=G.ans[q.id]=G.ans[q.id]||{};if(v!=null&&JSON.stringify(v)!==JSON.stringify(A[p])){if(q.k==='num'?typeof v==='number'&&isFinite(v):q.k==='mc'?Number.isInteger(v)&&v>=0&&v<q.o.length:q.k==='order'?Array.isArray(v)&&v.length===q.o.length:typeof v==='string'){A[p]=q.k==='text'?v.slice(0,120):v;ch=true}}}
   if(ch){save();sync()}});
  net.onup=()=>net.set&&sync();
- Promise.all(ROUNDS[1].q.map(async q=>{if(await loadImg(q.id))haveImg[q.id]=1})).then(()=>{lastKey='';sync()});
- if(self.__rev){self.__rev=0;setTimeout(review,600)}
+ Promise.all(qs(1).map(async q=>{if(await loadImg(q.id))haveImg[q.id]=1})).then(()=>{lastKey='';sync()});
+ if(self.__rev){const f=self.__rev==='ret'?()=>edit():()=>review();self.__rev=0;setTimeout(f,600)}
  self.__nq={next,back,get G(){return G},take:(id,b)=>putImg(id,b).then(()=>{haveImg[id]=1}),P};
 }
 
@@ -692,12 +763,12 @@ async function start(role,room,key){
  let told=0;net.onerr=e=>{if(told++)return;toast(e&&e.code==='invalid_argument'?'Du har ikke adgang til at svare endnu. Værten skal invitere dig som redaktør.':'Forbindelsen driller. Genindlæs siden, hvis det ikke går over.')};
  if(role==='skaerm'){snd.on();screenApp()}else if(role==='vaert')hostApp();else playerApp()}
 function own(g){let r=LS.get('room',null);if(!r){r={c:uid(4),k:uid(10)};LS.set('room',r)}location.hash='skaerm';start(g,r.c,r.k)}
-function choose(full){app.innerHTML=`<div class="pick"><h1>Nytårsquiz 2026</h1><p>Hvad skal denne enhed være?</p>${full?'<button data-g="skaerm" class="main">Storskærm<small>Computeren ved tv’et. Den holder styr på spillet.</small></button>':''}${inClaude?'<button data-g="vaert">Vært<small>Din iPhone som fjernbetjening med facit.</small></button><button data-g="spil">Deltager<small>Svar fra telefonen.</small></button>':'<p style="margin-top:14px">Eller vær med som deltager:</p><form class="join" id="cf"><input type="text" id="rc" maxlength="5" placeholder="Koden på skærmen" aria-label="Koden på skærmen" autocapitalize="characters" autocomplete="off"><button>Vær med</button></form>'}</div>`;
- app.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;app.onclick=null;const g=b.dataset.g;if(!inClaude){own(g)}else start(g)};
+function choose(full){app.innerHTML=`<div class="pick"><h1>Nytårsquiz 2026</h1><p>Hvad skal denne enhed være?</p>${full?'<button data-g="skaerm" class="main">Storskærm<small>Computeren ved tv’et. Den holder styr på spillet.</small></button><button data-g="ret">Ret spørgsmål<small>Skriv om, tilføj nye, eller slå nogle fra. Gør det på computeren ved tv’et.</small></button>':''}${inClaude?'<button data-g="vaert">Vært<small>Din iPhone som fjernbetjening med facit.</small></button><button data-g="spil">Deltager<small>Svar fra telefonen.</small></button>':'<p style="margin-top:14px">Eller vær med som deltager:</p><form class="join" id="cf"><input type="text" id="rc" maxlength="5" placeholder="Koden på skærmen" aria-label="Koden på skærmen" autocapitalize="characters" autocomplete="off"><button>Vær med</button></form>'}</div>`;
+ app.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;app.onclick=null;let g=b.dataset.g;if(g==='ret'){self.__rev='ret';g='skaerm'}if(!inClaude){own(g)}else start(g)};
  if($('#cf'))$('#cf').onsubmit=e=>{e.preventDefault();const c=$('#rc').value.trim().toLowerCase();if(c.length>=4){app.onclick=null;location.hash='spil-'+c;start('spil',c,'')}}}
 async function boot(){const h=location.hash.slice(1),m=h.split('-');
  if(inClaude){if(['skaerm','vaert','spil'].includes(h))return start(h);const u=await self.claude.use('user').catch(()=>null);const own=u?await u.isOwner():false;return own?choose(true):start('spil')}
- if(h==='gennemgang'){self.__rev=1;return own('skaerm')}if(m[0]==='spil'&&m[1])return start('spil',m[1],'');if(m[0]==='vaert'&&m[2])return start('vaert',m[1],m[2]);choose(true)}
+ if(h==='gennemgang'||h==='ret'){self.__rev=h==='ret'?'ret':1;return own('skaerm')}if(m[0]==='spil'&&m[1])return start('spil',m[1],'');if(m[0]==='vaert'&&m[2])return start('vaert',m[1],m[2]);choose(true)}
 boot();
 }
 </script>
