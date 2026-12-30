@@ -89,6 +89,12 @@ input[type=text],input[type=number]{width:100%;min-height:56px;border-radius:16p
 .gold{background:#000}
 .gold .stage{justify-content:flex-end}
 
+.dbl{position:fixed;inset:0;z-index:40;background:rgba(12,9,3,.97);animation:dbl 6.2s both}
+@keyframes dbl{0%{opacity:0}4%,88%{opacity:1}100%{opacity:0}}
+.dbl canvas{position:absolute;inset:0;width:100%;height:100%}
+.dbl p{position:absolute;left:5vw;right:5vw;bottom:12vh;margin:0;text-align:center;color:#fff8ea;font:900 clamp(24px,4.4vw,84px)/1.1 Unbounded,Figtree,sans-serif;text-wrap:balance}
+.dbl b{position:absolute;clip-path:inset(50%)}
+.dbl.still b{position:static;clip-path:none;display:block;font-size:4em;color:#f3c95c}
 /* ---------- telefoner ---------- */
 .ph{max-width:560px;margin:0 auto;min-height:100%;padding:16px 18px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px}
 .ph header{display:flex;justify-content:space-between;gap:12px;font-weight:900;font-size:16px}
@@ -201,7 +207,7 @@ const ROUNDS=[
  {id:'g5',k:'text',s:45,q:'Hvem er sløret?',acc:[['Søren Torpegaard Lund', 'Søren Torpegaard', 'Torpegaard']],f:'Søren Torpegaard Lund sang Danmark ind på 7. pladsen ved Eurovision i Wien.',find:'Søren Torpegaard Lund Eurovision 2026'},
  {id:'g6',k:'text',s:45,q:'Hvem er sløret?',acc:[['Kong Frederik', 'Frederik', 'Kongen', 'Kong Frederik 10']],f:'Kong Frederik var i Vejlby, da AGF fik pokalen, og han åbnede The Dome på ARoS i juni.',find:'Kong Frederik Aarhus AGF Vejlby 2026'}
 ]},
-{t:'Talknuseren',d:'Kun tal. Jo tættere på, jo flere point. Den, der er længst fra, får 0.',q:[
+{t:'Talknuseren',d:'Kun tal. Jo tættere på, jo flere point. Rammer du helt plet, får du dobbelt.',q:[
  {id:'c1',k:'num',s:40,q:'Hvor gammel er den gennemsnitlige indbygger i Aarhus Kommune?',u:'år',a:38.2,dec:1,f:'38,2 år i 2026. Kun én af landets 98 kommuner er yngre.'},
  {id:'c2',k:'num',s:50,neg:1,q:'Hvor stor var befolkningstilvæksten i Esbjerg Kommune fra oktober 2025 til oktober 2026?',u:'personer',a:-217,f:'Snydespørgsmål! Esbjerg blev 217 færre: fra 114.983 til 114.766.'},
  {id:'c3',k:'num',s:40,q:'Og hvor mange flere blev de i Aarhus Kommune på et år?',u:'personer',a:4711,f:'4.711 flere fra 3. kvartal 2025 til 3. kvartal 2026.'},
@@ -314,12 +320,13 @@ function screenApp(){
  const cur=()=>list(G.r)[G.i];
  const right=q=>q.k==='mc'?q.o[q.a]:q.k==='num'?fmt(q.a,q.dec)+(q.u?' '+q.u:''):q.k==='order'?q.o.join(' → '):q.acc.map(a=>a[0]).filter(Boolean).join(' · ');
  const show=(q,v)=>v==null||v===''?'':q.k==='mc'?q.o[v]:q.k==='num'?fmt(v,0):q.k==='order'?v.map(x=>q.o[x]).join(' → '):String(v);
- /* Talspørgsmål: ét point for hver deltager, man er tættere på end (den længst fra får 0). Andre spørgsmål: fuldt hus = antal deltagere minus 1 */
+ /* Talspørgsmål: ét point for hver deltager, man er tættere på end (den længst fra får 0). Rammer man plet: dobbelt op på førstepladsen. Andre spørgsmål: fuldt hus = antal deltagere minus 1 */
  const top1=()=>Math.max(1,Object.keys(G.players).length-1);
  const auto=q=>{const A=G.ans[q.id]||{},out={},all=Object.keys(G.players),M=top1();
-  if(q.k==='num'){const d=p=>typeof A[p]==='number'?Math.abs(A[p]-q.a):Infinity;all.forEach(p=>{if(d(p)<Infinity)out[p]=all.length===1?1:all.filter(o=>d(o)-d(p)>1e-9).length})}
+  if(q.k==='num'){const d=p=>typeof A[p]==='number'?Math.abs(A[p]-q.a):Infinity;all.forEach(p=>{if(d(p)<1e-9)out[p]=2*M;else if(d(p)<Infinity)out[p]=all.length===1?1:all.filter(o=>d(o)-d(p)>1e-9).length})}
   else all.filter(p=>A[p]!=null).forEach(p=>{const v=A[p];out[p]=Math.round(M*(q.k==='mc'?(v===q.a?1:0):q.k==='order'?(Array.isArray(v)?v.filter((x,i)=>x===i).length/q.o.length:0):q.acc.filter(l=>hit(v,l)).length/q.acc.length))});
   return out};
+ const exact=q=>q.k==='num'?Object.keys(G.players).filter(p=>typeof (G.ans[q.id]||{})[p]==='number'&&Math.abs(G.ans[q.id][p]-q.a)<1e-9):[];
  const points=q=>({...auto(q),...(G.ov[q.id]||{})});
  const totals=()=>{const t={};Object.keys(G.players).forEach(p=>t[p]=G.adj[p]||0);Object.values(G.pts).forEach(o=>Object.keys(o).forEach(p=>{if(p in t)t[p]+=o[p]}));return t};
  const ranking=()=>{const t=totals();return Object.keys(t).map(p=>({p,n:G.players[p],s:t[p]})).sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n,'da'))};
@@ -351,9 +358,9 @@ function screenApp(){
   if(['q','lock','reveal'].includes(G.phase)&&!q){G.phase='score'}
   const st={ep:G.ep,phase:G.phase,r:G.r,i:G.i,n:list(G.r).length,title:R.t,names:G.players,tot:T};
   if(q){st.q={id:q.id,k:q.k,t:q.q,u:q.u||'',neg:q.neg||0,ends:G.phase==='q'?G.ends:0};if(q.k==='mc')st.q.o=q.o;if(q.k==='order'){st.q.perm=shuffle(q.id,q.o.length);st.q.o=st.q.perm.map(x=>q.o[x])}
-   if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{};st.max=top1()}}
+   if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{};st.max=top1();st.hit=exact(q)}}
   net.set('state',st);
-  const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,max:top1(),ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
+  const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,max:top1(),num:q&&q.k==='num'?1:0,ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
   if(q){const A=G.ans[q.id]||{},pt=points(q);h.q=q.q;h.ans=right(q);h.fact=q.f||'';h.pos=(G.i+1)+' af '+st.n;h.sheet=Object.keys(G.players).map(p=>({p,n:G.players[p],v:show(q,A[p]),s:pt[p]||0}))}
   else if(G.phase==='intro'&&!st.n)h.warn=R.img?'Ingen billeder lagt ind endnu.':'Ingen sange lagt ind endnu.';
   net.set('host',h);render()}
@@ -388,6 +395,7 @@ function screenApp(){
   else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">Svar i ${esc(q.u)}. Tættest på vinder.</p>`:''}`;
   if(rv&&!R.img)body+=`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`;
   app.innerHTML=`<div class="tv">${bar(`<span id="cnt"></span>${op?'<span class="cnt" id="sec"></span>':G.phase==='lock'?'<span class="cnt">Lukket</span>':''}`)}<div class="stage">${body}${time}</div>${tools}</div>`;
+  if(rv&&exact(q).length){const n=exact(q).map(p=>G.players[p]);const t=setTimeout(()=>{fx=dobbelt((n.length>1?n.slice(0,-1).join(', ')+' og '+n.at(-1):n[0])+' ramte plet!')},900);fx=()=>clearTimeout(t)}
   if(op){let ls=99;const tick=()=>{const left=Math.max(0,G.ends-Date.now()),s=Math.ceil(left/1000);const t=$('#tm'),e=$('#sec');if(t)t.style.transform=`scaleX(${Math.min(1,left/(q.s*1000))})`;if(e)e.textContent=G.pv?'':s;if(s<ls){ls=s;if(s<=5&&s>0)snd.tick()}};
    const iv=setInterval(()=>{tick();if(Date.now()>=G.ends&&G.phase==='q'){clearInterval(iv);go('lock')}},100);tick();fx=()=>clearInterval(iv)}
   if(R.img)loadImg(q.id).then(im=>{const cv=$('#pic');if(!im||!cv)return;const z=P.zones[q.id]||{x:.5,y:.35,r:.13};if(!rv)return drawPic(cv,im,z,1);
@@ -431,12 +439,12 @@ function screenApp(){
   const ans=q=>q.k==='mc'?`<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'y':''}">${'ABCD'[i]}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='order'?`<ul>${q.o.map((o,i)=>`<li>${i+1}. ${esc(o)}</li>`).join('')}</ul>`:`<p class="y">${esc(right(q))||'Ikke udfyldt endnu'}</p>`;
   const kind={mc:'Multiple choice',num:'Tal, tættest på vinder',text:'Fritekst',order:'Rækkefølge'};
   d.innerHTML=`<div class="in"><header><h1>Gennemgå spørgsmål</h1><button data-x="close">Luk</button></header><p>Her er hele quizzen med svar. Tryk på “Se på skærmen” for at se et spørgsmål, som gæsterne ser det. Fjern fluebenet, hvis et spørgsmål skal ud.</p><nav class="mini">${ROUNDS.map((R,i)=>`<button class="l" data-x="to" data-r="${i}">${i+1}. ${esc(R.t)}</button>`).join('')}</nav>
-  ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${R.q.map((q0,n)=>{const q=full(q0),miss=R.img?!haveImg[q.id]:R.music?!(q.m==='syng'?song(q).line:song(q).title):false;return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img||R.music?(q.lab||'Billede af '+q.acc[0][0]):q.q)}</h3><small>${kind[q.k]} · ${q.s} sekunder${miss?R.img?' · mangler billede':' · mangler sang':''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button></article>`}).join('')}</div></section>`).join('')}</div>`;
+  ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${ri===2?'<p style="margin-top:8px"><button data-x="dbl">Se 2x-fyrværkeriet</button></p>':''}${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${R.q.map((q0,n)=>{const q=full(q0),miss=R.img?!haveImg[q.id]:R.music?!(q.m==='syng'?song(q).line:song(q).title):false;return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img||R.music?(q.lab||'Billede af '+q.acc[0][0]):q.q)}</h3><small>${kind[q.k]} · ${q.s} sekunder${miss?R.img?' · mangler billede':' · mangler sang':''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button></article>`}).join('')}</div></section>`).join('')}</div>`;
   document.body.append(d);if(at)$('#rv'+at.r,d)?.scrollIntoView();
   const close=()=>{d.remove();prepOpen=false;lastKey='';sync()};
   const pv=(ph,r,i)=>{d.remove();prepOpen=false;held=JSON.stringify(G);G=JSON.parse(held);G.pv=1;G.hist=[];lastKey='';enter(ph,r,i)};
   d.addEventListener('change',e=>{const a=e.target.closest('article');if(!a)return;e.target.checked?delete P.off[a.dataset.id]:P.off[a.dataset.id]=1;LS.set('prep',P);a.classList.toggle('off',!e.target.checked);const b=$('button',a);b.disabled=!e.target.checked||/mangler/.test($('small',a).textContent)});
-  d.addEventListener('click',e=>{const x=e.target.dataset.x,a=e.target.closest('article');snd.on();if(x==='close')close();else if(x==='to')$('#rv'+e.target.dataset.r,d).scrollIntoView({behavior:'smooth'});else if(x==='gold')pv('intro',3,0);else if(x==='see'){const r=+a.dataset.r;pv('q',r,list(r).findIndex(q=>q.id===a.dataset.id))}})}
+  d.addEventListener('click',e=>{const x=e.target.dataset.x,a=e.target.closest('article');snd.on();if(x==='close')close();else if(x==='to')$('#rv'+e.target.dataset.r,d).scrollIntoView({behavior:'smooth'});else if(x==='dbl')dobbelt('Sådan ser det ud, når nogen rammer plet');else if(x==='gold')pv('intro',3,0);else if(x==='see'){const r=+a.dataset.r;pv('q',r,list(r).findIndex(q=>q.id===a.dataset.id))}})}
 
  function hostBox(){const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in" style="max-width:520px;text-align:center"><h1>Værtens telefon</h1><div class="qr" style="margin:0 auto;background:#fff"></div><p>${net.kind==='mq'?'Scan med din egen iPhone, før gæsterne kommer. Koden giver adgang til svar og fjernbetjening.':'Åbn quizzen på din iPhone med samme Claude-konto, og vælg Vært.'}</p><button data-x="close">Luk</button></div>`;document.body.append(d);qrBox($('.qr',d),hostUrl(),'');$('button',d).onclick=()=>d.remove()}
 
@@ -461,6 +469,19 @@ function idle(cv,more){const c=cv.getContext('2d');let W,H,ps=[],nx=0,on=true;co
  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const col=['#ff6a5e','#fff8ea','#ffd98f','#8fe0d2'];
  const f=t=>{if(!on||!cv.isConnected)return;c.clearRect(0,0,W,H);if(t>nx){nx=t+(more?500:1500)+Math.random()*1200;const x=W*(.1+Math.random()*.8),y=H*(.12+Math.random()*.35),k=col[Math.random()*4|0],s=(1.2+Math.random())*D;for(let i=0;i<60;i++){const a=i/60*6.283;const v=s*(1.4+Math.random()*1.1);ps.push({x,y,u:Math.cos(a)*v,v:Math.sin(a)*v,l:1,k})}}
   ps=ps.filter(p=>p.l>0);for(const p of ps){p.x+=p.u;p.y+=p.v;p.u*=.985;p.v=p.v*.985+.02*D;p.l-=.011;c.globalAlpha=Math.max(0,p.l)*.8;c.fillStyle=p.k;c.beginPath();c.arc(p.x,p.y,1.9*D,0,7);c.fill()}requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* ---------- 2x: fyrværkeri når nogen rammer plet (storskærm og telefon) ---------- */
+function dobbelt(txt){const o=document.createElement('div');o.className='dbl';o.setAttribute('role','status');o.innerHTML='<canvas></canvas><p><b>2x</b><span></span></p>';o.querySelector('span').textContent=txt;document.body.append(o);
+ const cv=o.firstChild,c=cv.getContext('2d'),D=Math.min(2,devicePixelRatio||1),W=cv.width=o.clientWidth*D,H=cv.height=o.clientHeight*D,small=Math.min(W,H);let on=true,ps=[],nx=0,t0=0;const LIFE=6200;
+ const end=()=>{on=false;clearTimeout(kill);o.remove()},kill=setTimeout(end,LIFE);o.onclick=end;
+ snd.noise(1.8,0,2600,70,.7);[659,784,988,1319].forEach((f,i)=>snd.tone(f,.7,.15+i*.1));
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){o.classList.add('still');return end}
+ const m=document.createElement('canvas');m.width=W;m.height=H;const x=m.getContext('2d'),fs=Math.min(H*.5,W*.42),cy=H*.42;x.font=`900 ${fs}px Unbounded, Figtree, sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText('2x',W/2,cy);
+ const a=x.getImageData(0,0,W,H).data,st=Math.max(4,Math.round(fs/42)),dots=[];for(let j=0;j<H;j+=st)for(let i=0;i<W;i+=st)if(a[(j*W+i)*4+3]>128){const g=Math.random()*6.283,v=(.004+Math.random()*.017)*small;dots.push({x:W/2,y:cy,u:Math.cos(g)*v,v:Math.sin(g)*v,q:[i,j],w:Math.random()*6.28,k:Math.random()<.5?'#fff':'#f3c95c'})}
+ const f=now=>{if(!on||!cv.isConnected)return;if(!t0)t0=now;const t=now-t0;c.clearRect(0,0,W,H);
+  if(t>nx){nx=t+260+Math.random()*320;const X=W*(.08+Math.random()*.84),Y=H*(.1+Math.random()*.7),v=small*.009;for(let i=0;i<70;i++){const g=Math.random()*6.283,s=v*(.3+Math.random());ps.push({x:X,y:Y,u:Math.cos(g)*s,v:Math.sin(g)*s,l:1,k:Math.random()<.5?'#fff':'#f3c95c'})}}
+  ps=ps.filter(p=>p.l>0);for(const p of ps){p.x+=p.u;p.y+=p.v;p.u*=.975;p.v=p.v*.975+.05*D;p.l-=.014;c.globalAlpha=Math.max(0,p.l);c.fillStyle=p.k;c.beginPath();c.arc(p.x,p.y,2.1*D,0,7);c.fill()}
+  for(const p of dots){if(t<520){p.x+=p.u;p.y+=p.v;p.u*=.965;p.v*=.965}else{p.x+=(p.q[0]-p.x)*.1;p.y+=(p.q[1]-p.y)*.1}c.globalAlpha=t>1500?.72+.28*Math.sin(now/150+p.w):1;c.fillStyle=p.k;const z=st*.47;c.fillRect(p.x-z,p.y-z,z*2,z*2)}c.globalAlpha=1;requestAnimationFrame(f)};requestAnimationFrame(f);return end}
 
 /* ---------- raketsekvensen ---------- */
 function rocket(bg,cv,sky){
@@ -505,7 +526,7 @@ function rocket(bg,cv,sky){
 function hostApp(){awake();let H=null,log=[],got=false,busy='';
  const send=(c,a)=>{log=[...log,{id:uid(6),c,a,at:H&&H.at,t:Date.now()}].slice(-8);net.set('cmd',{l:log})};
  app.innerHTML='<div class="ph"><div class="mid"><h1>Vært</h1><p id="wait">Venter på storskærmen. Åbn quizzen på computeren, og vælg Storskærm.</p></div></div>';
- const nxt=v=>{const h=Math.round(H.max/2);return v===0?(h>0&&h<H.max?h:H.max):v<H.max?H.max:0};
+ const nxt=v=>{const h=Math.round(H.max/2);return v===0?(h>0&&h<H.max?h:H.max):v<H.max?H.max:H.num&&v<2*H.max?2*H.max:0};
  const draw=()=>{document.body.dataset.r=H.phase==='lobby'||H.phase==='final'?'':H.r;const op=[...document.querySelectorAll('details[open]')].map(d=>d.id),y=scrollY;
   const grade=H.sheet?`<div class="sheet">${H.sheet.map(s=>`<div class="row"><div><strong>${esc(s.n)}</strong><small>${s.v!==''?esc(s.v):'Intet svar endnu'}</small></div><button class="${s.s?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${nxt(s.s)}" aria-label="Point til ${esc(s.n)}, nu ${s.s}">${s.s} p</button></div>`).join('')||'<p>Ingen deltagere endnu.</p>'}</div>${H.phase==='q'?'':'<p style="margin:0;font-size:15px">Tryk på pointene for at rette dem.</p>'}`:'';
   app.innerHTML=`<div class="ph"><header><span>${H.phase==='lobby'||H.phase==='final'?'Nytårsquiz':`Runde ${H.r+1}: ${esc(H.title)}`}</span><span id="hs">${esc(H.pos||'')}</span></header>
@@ -554,7 +575,7 @@ function playerApp(){awake();let S=null,me=LS.get('me',null),D={},key='',order=[
     if($('#pm'))$('#pm').onclick=()=>{av.value=/^[-−]/.test(av.value)?av.value.slice(1):'-'+av.value;av.oninput()}}
    return}
   if(S.phase==='lock')return page(head()+`<div class="mid"><h1>Der er lukket</h1><p>${a!=null?'Dit svar er inde.':'Du nåede ikke at svare denne gang.'}</p></div>`);
-  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0;return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${p>=(S.max||1)?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>Rigtigt svar: <b>${esc(S.ans)}</b></p></div>`)}
+  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0,dx=(S.hit||[]).includes(me.id),kk=S.ep+S.q.id;if(dx&&me.dbl!==kk){me.dbl=kk;dobbelt('Du ramte plet!')}return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${dx?'2x! Du ramte helt plet':p>=(S.max||1)?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>Rigtigt svar: <b>${esc(S.ans)}</b></p></div>`)}
   const L=Object.values(S.tot||{}),mine=(S.tot||{})[me.id]||0,pl=1+L.filter(x=>x>mine).length;
   page(head()+`<div class="mid"><div class="pts">${pl}.</div><h2>${S.phase==='final'?(pl===1?'Du vandt! Godt nytår!':'Tak for kampen. Godt nytår!'):'plads lige nu'}</h2><p>${fmt(mine)} point</p></div>`)}
  net.on('state',s=>{const nu=!S||S.ep!==s.ep;S=s;if(nu){const o=LS.get('ans',{});D=o.ep===s.ep?o:{ep:s.ep,a:{}};key='';send()}
