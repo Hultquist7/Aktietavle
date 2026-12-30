@@ -418,7 +418,7 @@ function screenApp(){
   case'score':return G.r===2?'Affyr raketten':G.r+1<ROUNDS.length?'Næste runde':'Kår vinderen';default:return'Færdig'}};
 
  function go(phase,r,i){G.hist.push([G.phase,G.r,G.i]);G.hist=G.hist.slice(-60);enter(phase,r,i)}
- function enter(phase,r=G.r,i=G.i){G.phase=phase;G.r=r;G.i=i;if(phase==='q'){const q=cur();G.ends=Date.now()+(G.pv?36e5:q.s*1000);snd.q()}if(phase==='lock'){lockAt=Date.now();snd.lock()}
+ function enter(phase,r=G.r,i=G.i){if(phase==='q'&&G.hint&&(G.phase==='intro'||G.r!==r||G.i!==i)){const q=list(r)[i];if(q)delete G.hint[q.id]}G.phase=phase;G.r=r;G.i=i;if(phase==='q'){const q=cur();G.ends=Date.now()+(G.pv?36e5:q.s*1000);snd.q()}if(phase==='lock'){lockAt=Date.now();snd.lock()}
   if(phase==='reveal'){const q=cur();G.pts[q.id]=points(q);snd.ok()}save();sync()}
  function next(){const n=list(G.r).length;switch(G.phase){
   case'lobby':return go('intro',0,0);case'intro':return n?go('q',G.r,0):G.r+1<ROUNDS.length?go('intro',G.r+1,0):go('final',G.r,0);
@@ -528,7 +528,7 @@ function screenApp(){
  /* --- gennemgang: hele quizzen på én side, og hop til et spørgsmål uden at røre det rigtige spil --- */
  let held=null;
  function endPv(){if(held){G=JSON.parse(held);held=null;lastKey='';save();sync()}}
- let pvRet=null;const visPv=(ph,r,i,ret)=>{pvRet=ret;prepOpen=false;held=JSON.stringify(G);G=JSON.parse(held);G.pv=1;G.hist=[];lastKey='';enter(ph,r,i)};
+ let pvRet=null;const visPv=(ph,r,i,ret)=>{pvRet=ret;prepOpen=false;held=JSON.stringify(G);G=JSON.parse(held);G.pv=1;G.hist=[];G.hint={};lastKey='';enter(ph,r,i)};
  function review(at){endPv();prepOpen=true;P.off=P.off||{};const d=document.createElement('div');d.className='prep rev';
   const ans=q=>q.k==='mc'?`<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'y':''}">${'ABCD'[i]}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='order'?`<ul>${q.o.map((o,i)=>`<li>${i+1}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='liste'?`<ul>${q.acc.map((l,i)=>`<li>${i+1}. ${esc(l[0])}</li>`).join('')}</ul>`:`<p class="y">${esc(right(q))||'Ikke udfyldt endnu'}</p>`;
   const kind={mc:'Multiple choice',num:'Tal, tættest på vinder',text:'Fritekst',order:'Rækkefølge',liste:'Top-liste, 1 point pr. rigtigt'};
@@ -588,7 +588,7 @@ function screenApp(){
  function hostBox(){const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in" style="max-width:520px;text-align:center"><h1>Værtens telefon</h1><div class="qr" style="margin:0 auto;background:#fff"></div><p>${net.kind==='mq'?'Scan med din egen iPhone, før gæsterne kommer. Koden giver adgang til svar og fjernbetjening.':'Åbn quizzen på din iPhone med samme Claude-konto, og vælg Vært.'}</p><button data-x="close">Luk</button></div>`;document.body.append(d);qrBox($('.qr',d),hostUrl(),'');$('button',d).onclick=()=>d.remove()}
 
  app.addEventListener('click',e=>{const t=e.target.dataset.t;if(!t)return;snd.on();e.target.blur();if(t==='next')next();else if(t==='back')back();else if(t==='prep')prep();else if(t==='rev')review();else if(t==='ret')edit();else if(t==='host')hostBox();else if(t==='fs'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>toast('Fuld skærm er ikke tilladt her. Brug browserens egen.'))}catch(x){}}});
- addEventListener('keydown',e=>{if(prepOpen||/INPUT|BUTTON/.test(e.target.tagName)||$('.prep'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft')back();else if(e.key==='h'||e.key==='H')visHint()});
+ addEventListener('keydown',e=>{if(prepOpen||/INPUT|BUTTON/.test(e.target.tagName)||$('.prep'))return;if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();next()}else if(e.key==='ArrowLeft')back()});
 
  let tt;const wake=()=>{const e=$('.tools');if(!e)return;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>{const x=$('.tools');if(x&&G.phase!=='lobby')x.classList.remove('on')},2500)};addEventListener('mousemove',wake);
  let seen=null;
