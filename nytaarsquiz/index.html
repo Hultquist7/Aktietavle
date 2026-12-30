@@ -201,7 +201,7 @@ const ROUNDS=[
  {id:'g5',k:'text',s:45,q:'Hvem er sløret?',acc:[['Søren Torpegaard Lund', 'Søren Torpegaard', 'Torpegaard']],f:'Søren Torpegaard Lund sang Danmark ind på 7. pladsen ved Eurovision i Wien.',find:'Søren Torpegaard Lund Eurovision 2026'},
  {id:'g6',k:'text',s:45,q:'Hvem er sløret?',acc:[['Kong Frederik', 'Frederik', 'Kongen', 'Kong Frederik 10']],f:'Kong Frederik var i Vejlby, da AGF fik pokalen, og han åbnede The Dome på ARoS i juni.',find:'Kong Frederik Aarhus AGF Vejlby 2026'}
 ]},
-{t:'Talknuseren',d:'Kun tal. Tættest på får flest point, og rammer du plet, er der bonus.',q:[
+{t:'Talknuseren',d:'Kun tal. Jo tættere på, jo flere point. Den, der er længst fra, får 0.',q:[
  {id:'c1',k:'num',s:40,q:'Hvor gammel er den gennemsnitlige indbygger i Aarhus Kommune?',u:'år',a:38.2,dec:1,f:'38,2 år i 2026. Kun én af landets 98 kommuner er yngre.'},
  {id:'c2',k:'num',s:50,neg:1,q:'Hvor stor var befolkningstilvæksten i Esbjerg Kommune fra oktober 2025 til oktober 2026?',u:'personer',a:-217,f:'Snydespørgsmål! Esbjerg blev 217 færre: fra 114.983 til 114.766.'},
  {id:'c3',k:'num',s:40,q:'Og hvor mange flere blev de i Aarhus Kommune på et år?',u:'personer',a:4711,f:'4.711 flere fra 3. kvartal 2025 til 3. kvartal 2026.'},
@@ -301,8 +301,8 @@ let ac=null;const snd={on(){try{ac=ac||new (self.AudioContext||self.webkitAudioC
 /* =====================================================================  STORSKÆRM  = motoren  */
 function screenApp(){
  let G=LS.get('game',null);
- const fresh=()=>({ep:uid(5),phase:'lobby',r:0,i:0,hist:[],players:G?G.players:{},ans:{},ov:{},pts:{},adj:{},ends:0});
- if(!G)G=fresh();
+ const fresh=()=>({ep:uid(5),v:2,phase:'lobby',r:0,i:0,hist:[],players:G?G.players:{},ans:{},ov:{},pts:{},adj:{},ends:0});
+ if(!G)G=fresh();else if(G.v!==2){const n=G.players;G=fresh();G.players=n}
  let P=LS.get('prep',{zones:{},txt:{},music:{}}),haveImg={},prepOpen=false,anim=0,fx=null,lockAt=0,lastKey='';
  const save=()=>{if(!G.pv)LS.set('game',G)};
  const song=q=>P.music[q.id]||{};
@@ -314,9 +314,11 @@ function screenApp(){
  const cur=()=>list(G.r)[G.i];
  const right=q=>q.k==='mc'?q.o[q.a]:q.k==='num'?fmt(q.a,q.dec)+(q.u?' '+q.u:''):q.k==='order'?q.o.join(' → '):q.acc.map(a=>a[0]).filter(Boolean).join(' · ');
  const show=(q,v)=>v==null||v===''?'':q.k==='mc'?q.o[v]:q.k==='num'?fmt(v,0):q.k==='order'?v.map(x=>q.o[x]).join(' → '):String(v);
- const auto=q=>{const A=G.ans[q.id]||{},out={},ids=Object.keys(A);
-  if(q.k==='num'){const d=ids.filter(p=>typeof A[p]==='number').map(p=>[p,Math.abs(A[p]-q.a)]).sort((a,b)=>a[1]-b[1]);const ranks=[...new Set(d.map(x=>x[1]))];d.forEach(([p,x])=>{out[p]=([100,60,30][ranks.indexOf(x)]||0)+(x<1e-9?50:0)})}
-  else ids.forEach(p=>{const v=A[p];out[p]=q.k==='mc'?(v===q.a?100:0):q.k==='order'?(Array.isArray(v)?v.reduce((s,x,i)=>s+(x===i?25:0),0):0):Math.round(100*q.acc.filter(l=>hit(v,l)).length/q.acc.length)});
+ /* Talspørgsmål: ét point for hver deltager, man er tættere på end (den længst fra får 0). Andre spørgsmål: fuldt hus = antal deltagere minus 1 */
+ const top1=()=>Math.max(1,Object.keys(G.players).length-1);
+ const auto=q=>{const A=G.ans[q.id]||{},out={},all=Object.keys(G.players),M=top1();
+  if(q.k==='num'){const d=p=>typeof A[p]==='number'?Math.abs(A[p]-q.a):Infinity;all.forEach(p=>{if(d(p)<Infinity)out[p]=all.length===1?1:all.filter(o=>d(o)-d(p)>1e-9).length})}
+  else all.filter(p=>A[p]!=null).forEach(p=>{const v=A[p];out[p]=Math.round(M*(q.k==='mc'?(v===q.a?1:0):q.k==='order'?(Array.isArray(v)?v.filter((x,i)=>x===i).length/q.o.length:0):q.acc.filter(l=>hit(v,l)).length/q.acc.length))});
   return out};
  const points=q=>({...auto(q),...(G.ov[q.id]||{})});
  const totals=()=>{const t={};Object.keys(G.players).forEach(p=>t[p]=G.adj[p]||0);Object.values(G.pts).forEach(o=>Object.keys(o).forEach(p=>{if(p in t)t[p]+=o[p]}));return t};
@@ -349,9 +351,9 @@ function screenApp(){
   if(['q','lock','reveal'].includes(G.phase)&&!q){G.phase='score'}
   const st={ep:G.ep,phase:G.phase,r:G.r,i:G.i,n:list(G.r).length,title:R.t,names:G.players,tot:T};
   if(q){st.q={id:q.id,k:q.k,t:q.q,u:q.u||'',neg:q.neg||0,ends:G.phase==='q'?G.ends:0};if(q.k==='mc')st.q.o=q.o;if(q.k==='order'){st.q.perm=shuffle(q.id,q.o.length);st.q.o=st.q.perm.map(x=>q.o[x])}
-   if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{}}}
+   if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{};st.max=top1()}}
   net.set('state',st);
-  const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
+  const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,max:top1(),ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
   if(q){const A=G.ans[q.id]||{},pt=points(q);h.q=q.q;h.ans=right(q);h.fact=q.f||'';h.pos=(G.i+1)+' af '+st.n;h.sheet=Object.keys(G.players).map(p=>({p,n:G.players[p],v:show(q,A[p]),s:pt[p]||0}))}
   else if(G.phase==='intro'&&!st.n)h.warn=R.img?'Ingen billeder lagt ind endnu.':'Ingen sange lagt ind endnu.';
   net.set('host',h);render()}
@@ -503,13 +505,14 @@ function rocket(bg,cv,sky){
 function hostApp(){awake();let H=null,log=[],got=false,busy='';
  const send=(c,a)=>{log=[...log,{id:uid(6),c,a,at:H&&H.at,t:Date.now()}].slice(-8);net.set('cmd',{l:log})};
  app.innerHTML='<div class="ph"><div class="mid"><h1>Vært</h1><p id="wait">Venter på storskærmen. Åbn quizzen på computeren, og vælg Storskærm.</p></div></div>';
+ const nxt=v=>{const h=Math.round(H.max/2);return v===0?(h>0&&h<H.max?h:H.max):v<H.max?H.max:0};
  const draw=()=>{document.body.dataset.r=H.phase==='lobby'||H.phase==='final'?'':H.r;const op=[...document.querySelectorAll('details[open]')].map(d=>d.id),y=scrollY;
-  const grade=H.sheet?`<div class="sheet">${H.sheet.map(s=>`<div class="row"><div><strong>${esc(s.n)}</strong><small>${s.v!==''?esc(s.v):'Intet svar endnu'}</small></div><button class="${s.s?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${s.s===0?50:s.s===50?100:0}" aria-label="Point til ${esc(s.n)}, nu ${s.s}">${s.s} p</button></div>`).join('')||'<p>Ingen deltagere endnu.</p>'}</div>${H.phase==='q'?'':'<p style="margin:0;font-size:15px">Tryk på pointene for at rette: 0, 50 eller 100.</p>'}`:'';
+  const grade=H.sheet?`<div class="sheet">${H.sheet.map(s=>`<div class="row"><div><strong>${esc(s.n)}</strong><small>${s.v!==''?esc(s.v):'Intet svar endnu'}</small></div><button class="${s.s?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${nxt(s.s)}" aria-label="Point til ${esc(s.n)}, nu ${s.s}">${s.s} p</button></div>`).join('')||'<p>Ingen deltagere endnu.</p>'}</div>${H.phase==='q'?'':'<p style="margin:0;font-size:15px">Tryk på pointene for at rette dem.</p>'}`:'';
   app.innerHTML=`<div class="ph"><header><span>${H.phase==='lobby'||H.phase==='final'?'Nytårsquiz':`Runde ${H.r+1}: ${esc(H.title)}`}</span><span id="hs">${esc(H.pos||'')}</span></header>
   ${H.q?`<div class="hq"><p>${esc(H.q)}</p><p class="a">${esc(H.ans)}</p>${H.fact?`<p>${esc(H.fact)}</p>`:''}</div>`:`<h1>${H.phase==='lobby'?'Klar til start':H.phase==='score'?'Stillingen vises':H.phase==='final'?'Quizzen er slut':esc(H.title)}</h1>`}
   ${H.warn?`<p><b>${esc(H.warn)}</b></p>`:''}${grade}
   <div class="mini">${H.phase==='q'?'<button data-c="time">+15 sekunder</button>':''}${H.phase==='intro'&&H.gold?'<button data-c="replay">Affyr raketten igen</button>':''}</div>
-  <details id="dp"><summary>Deltagere og point (${H.rank.length})</summary><div class="sheet">${H.rank.map(x=>`<div class="row"><div><strong>${esc(x.n)}</strong><small>${x.s} point</small></div><div class="adj"><button data-c="adj" data-p="${esc(x.p)}" data-v="-10" aria-label="Træk 10 fra ${esc(x.n)}">−10</button><button data-c="adj" data-p="${esc(x.p)}" data-v="10" aria-label="Giv ${esc(x.n)} 10">+10</button><button data-c="kick" data-p="${esc(x.p)}" aria-label="Fjern ${esc(x.n)}">Fjern</button></div></div>`).join('')}</div><p><button data-c="new">Start helt forfra</button></p></details>
+  <details id="dp"><summary>Deltagere og point (${H.rank.length})</summary><div class="sheet">${H.rank.map(x=>`<div class="row"><div><strong>${esc(x.n)}</strong><small>${x.s} point</small></div><div class="adj"><button data-c="adj" data-p="${esc(x.p)}" data-v="-1" aria-label="Træk 1 point fra ${esc(x.n)}">−1</button><button data-c="adj" data-p="${esc(x.p)}" data-v="1" aria-label="Giv ${esc(x.n)} 1 point">+1</button><button data-c="kick" data-p="${esc(x.p)}" aria-label="Fjern ${esc(x.n)}">Fjern</button></div></div>`).join('')}</div><p><button data-c="new">Start helt forfra</button></p></details>
   <div style="flex:1"></div><div class="dock"><button data-c="back" ${H.back?'':'disabled'} aria-label="Et trin tilbage">←</button><button class="main" data-c="next" ${H.phase==='final'?'disabled':''}>${esc(H.next)}</button></div></div>`;
   op.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});scrollTo(0,y)};
  net.on('host',h=>{H=h;got=true;busy='';draw()});
@@ -551,7 +554,7 @@ function playerApp(){awake();let S=null,me=LS.get('me',null),D={},key='',order=[
     if($('#pm'))$('#pm').onclick=()=>{av.value=/^[-−]/.test(av.value)?av.value.slice(1):'-'+av.value;av.oninput()}}
    return}
   if(S.phase==='lock')return page(head()+`<div class="mid"><h1>Der er lukket</h1><p>${a!=null?'Dit svar er inde.':'Du nåede ikke at svare denne gang.'}</p></div>`);
-  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0;return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${p>=100?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>Rigtigt svar: <b>${esc(S.ans)}</b></p></div>`)}
+  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0;return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${p>=(S.max||1)?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>Rigtigt svar: <b>${esc(S.ans)}</b></p></div>`)}
   const L=Object.values(S.tot||{}),mine=(S.tot||{})[me.id]||0,pl=1+L.filter(x=>x>mine).length;
   page(head()+`<div class="mid"><div class="pts">${pl}.</div><h2>${S.phase==='final'?(pl===1?'Du vandt! Godt nytår!':'Tak for kampen. Godt nytår!'):'plads lige nu'}</h2><p>${fmt(mine)} point</p></div>`)}
  net.on('state',s=>{const nu=!S||S.ep!==s.ep;S=s;if(nu){const o=LS.get('ans',{});D=o.ep===s.ep?o:{ep:s.ep,a:{}};key='';send()}
