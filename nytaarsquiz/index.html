@@ -501,12 +501,13 @@ function rocket(bg,cv,sky){
  const b=bg.getContext('2d'),c=cv.getContext('2d'),D=Math.min(1.5,devicePixelRatio||1);let W,H,on=true;const rs=()=>{W=bg.width=cv.width=cv.clientWidth*D;H=bg.height=cv.height=cv.clientHeight*D};rs();
  const stars=Array.from({length:240},()=>[Math.random(),Math.random(),Math.random()*1.6+.4,.3+Math.random()*.7]);
  const clouds=Array.from({length:9},(_,i)=>[Math.random(),-.25-i*.3-Math.random()*.2,.16+Math.random()*.18]);
+ const gn=['255,255,255','255,205,105'].map(k=>{const g=document.createElement('canvas');g.width=g.height=32;const x=g.getContext('2d'),q=x.createRadialGradient(16,16,0,16,16,16);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.22,`rgba(${k},.95)`);q.addColorStop(.5,`rgba(${k},.28)`);q.addColorStop(1,`rgba(${k},0)`);x.fillStyle=q;x.fillRect(0,0,32,32);return g});
  const T1=1900,T2=6400,T3=6900;let smoke=[],sp=[],dots=null,boom=false,t0=0,nx=0;
  const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
  const mix=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k|0);
  function target(){const o=document.createElement('canvas');o.width=W;o.height=H;const x=o.getContext('2d');x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';let s=H*.3;const set=()=>x.font=`900 ${s}px Unbounded, Figtree, sans-serif`;set();while(Math.max(x.measureText('Guldfest').width,x.measureText('i Aarhus!').width)>W*.88){s*=.95;set()}
   x.fillText('Guldfest',W/2,H/2-s*.58);x.fillText('i Aarhus!',W/2,H/2+s*.58);const a=x.getImageData(0,0,W,H).data,st=Math.max(3,Math.round(s/36)),L=[];for(let y=0;y<H;y+=st)for(let q=0;q<W;q+=st)if(a[(y*W+q)*4+3]>128)L.push([q,y]);
-  const g=x.createLinearGradient(0,H/2-s,0,H/2+s);['#ffffff','#fff3c4','#f0c04f','#fffaf0','#d79a26','#ffeeb0'].forEach((k,i)=>g.addColorStop(i/5,k));x.globalCompositeOperation='source-in';x.fillStyle=g;x.fillRect(0,0,W,H);return {L,o,st}}
+  const g=x.createLinearGradient(0,H/2-s,0,H/2+s);['#ffffff','#fff3c4','#f0c04f','#fffaf0','#d79a26','#ffeeb0'].forEach((k,i)=>g.addColorStop(i/5,k));x.globalCompositeOperation='source-in';x.fillStyle=g;x.fillRect(0,0,W,H);const k=document.createElement('canvas'),q=8;k.width=W/q;k.height=H/q;const kc=k.getContext('2d');kc.imageSmoothingQuality='high';kc.drawImage(o,0,0,k.width,k.height);return {L,o:k,st}}
  /* klassisk fyrværkeriraket: hvidt rør, blåt låg, træpind og KSDH ned ad siden (læses vandret, når den flyver ind) */
  function ship(x,y,a,s){c.save();c.translate(x,y);c.rotate(a);c.scale(s,s);
   c.fillStyle='#b98a52';c.fillRect(20,30,9,190);c.fillStyle='#8d6434';c.fillRect(26,30,3,190);
@@ -531,13 +532,14 @@ function rocket(bg,cv,sky){
    const v=t<T1?0:1;for(let i=0;i<4;i++)smoke.push({x:x-Math.sin(a)*88*s+(Math.random()-.5)*14*s,y:y+Math.cos(a)*88*s,u:-Math.sin(a)*2*D+(Math.random()-.5)*D,v:(Math.cos(a)*2+v*9)*D,l:1,r:(6+Math.random()*9)*s});
    ship(x+(Math.random()-.5)*2*D,y,a,s)}
   smoke=smoke.filter(p=>p.l>0);c.globalCompositeOperation='destination-over';smoke.forEach(p=>{p.x+=p.u;p.y+=p.v;p.l-=.018;p.r*=1.018;c.globalAlpha=Math.max(0,p.l)*.5;c.fillStyle=p.l>.8?'#ffe19a':'#efe6d2';c.beginPath();c.arc(p.x,p.y,p.r,0,7);c.fill()});c.globalCompositeOperation='source-over';c.globalAlpha=1;
-  if(t>=T3){if(!boom){boom=true;const X=W/2,Y=H*.46;burst(X,Y,still?0:420,17*D);const M=target();dots={...M,p:M.L.map(q=>{const a=Math.random()*6.283,v=(8+Math.random()*20)*D;return{x:X,y:Y,u:Math.cos(a)*v,v:Math.sin(a)*v,q,w:Math.random()*6.28,k:Math.random()<.55?'#fff':'#ffdf8a'}})}}
+  if(t>=T3){if(!boom){boom=true;const X=W/2,Y=H*.46;burst(X,Y,still?0:420,17*D);const M=target();dots={...M,p:M.L.map(q=>{const a=Math.random()*6.283,v=(8+Math.random()*20)*D;return{x:X,y:Y,u:Math.cos(a)*v,v:Math.sin(a)*v,q,w:Math.random()*6.28,k:Math.random()<.5?0:1,j:[(Math.random()-.5)*M.st,(Math.random()-.5)*M.st],z:.38+Math.pow(Math.random(),4)*1.15,h:.0011+Math.random()*.0024}})}}
    const e=t-T3;if(e<180&&!still){c.globalAlpha=(1-e/180)*.8;c.fillStyle='#fffdf4';c.fillRect(0,0,W,H);c.globalAlpha=1}
-   const set=Math.max(0,Math.min(1,(e-500)/500));if(set>0){c.globalAlpha=set*.68;c.drawImage(dots.o,0,0);c.globalAlpha=1}
-   const r=dots.st*.5;dots.p.forEach(p=>{if(e<140){p.x+=p.u;p.y+=p.v}else{const k=e<900?.2:.3;p.x+=(p.q[0]-p.x)*k;p.y+=(p.q[1]-p.y)*k}
-    const tw=Math.pow(.5+.5*Math.sin(now/130+p.w),2);c.globalAlpha=set<1?1:.5+.5*tw;c.fillStyle=p.k;const z=r*(set<1?1:.55+.65*tw);c.fillRect(p.x-z,p.y-z,z*2,z*2);
-    if(set>=1&&tw>.985&&p.w>4.6){const g=dots.st*2.1;c.globalAlpha=.95;c.fillStyle='#fff';c.fillRect(p.x-g,p.y-1*D,g*2,2*D);c.fillRect(p.x-1*D,p.y-g,2*D,g*2)}});c.globalAlpha=1;
-   if(set>=1&&!still)for(let i=0;i<5;i++){const p=dots.p[Math.random()*dots.p.length|0];sp.push({x:p.q[0],y:p.q[1],u:(Math.random()-.5)*D,v:.6*D,l:.9,d:.013,k:p.k})}
+   const set=Math.max(0,Math.min(1,(e-500)/900));if(set>0){c.globalAlpha=set*(.1+.03*Math.sin(now/420));c.imageSmoothingEnabled=true;c.drawImage(dots.o,0,0,W,H);c.globalAlpha=1}
+   /* løse gnister: hver blusser op, synker lidt og dør ud igen, så himlen kan ses igennem bogstaverne */
+   c.globalCompositeOperation='lighter';dots.p.forEach(p=>{if(e<140){p.x+=p.u;p.y+=p.v}else{const k=e<900?.2:.3;p.x+=(p.q[0]+p.j[0]-p.x)*k;p.y+=(p.q[1]+p.j[1]-p.y)*k}
+    const f=(now*p.h/6.283*2.4+p.w)%1,lys=f<.12?f/.12:Math.pow(1-(f-.12)/.88,1.7),al=1-set+set*(.05+.8*lys),z=dots.st*p.z*(1.05+.35*lys*set),y=p.y+set*f*dots.st*.9;
+    c.globalAlpha=al;c.drawImage(gn[p.k],p.x-z,y-z,z*2,z*2)});c.globalAlpha=1;c.globalCompositeOperation='source-over';
+   if(set>=1&&!still)for(let i=0;i<4;i++){const p=dots.p[Math.random()*dots.p.length|0];sp.push({x:p.q[0],y:p.q[1],u:(Math.random()-.5)*D,v:.5*D,l:.85,d:.011,k:p.k?'#f3c95c':'#fff'})}
    if(e>1100&&now>nx&&!still){nx=now+420+Math.random()*700;const side=Math.random();burst(W*(side<.5?.04+Math.random()*.25:.71+Math.random()*.25),H*(Math.random()<.5?.1+Math.random()*.12:.8+Math.random()*.12),110,7*D)}}
   sp=sp.filter(p=>p.l>0);sp.forEach(p=>{p.x+=p.u;p.y+=p.v;p.u*=.97;p.v=p.v*.97+.07*D;p.l-=p.d;c.globalAlpha=Math.max(0,p.l);c.fillStyle=p.k;c.beginPath();c.arc(p.x,p.y,2.2*D,0,7);c.fill()});c.globalAlpha=1;requestAnimationFrame(f)};
  (document.fonts&&document.fonts.load?document.fonts.load('900 80px Unbounded','Guldfest KSDH!').catch(()=>{}):Promise.resolve()).then(()=>requestAnimationFrame(f));return()=>{on=false;kor&&kor()}}
