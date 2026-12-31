@@ -171,6 +171,13 @@ details summary{font-weight:900;cursor:pointer;padding:10px 0;min-height:44px}
 .rev .y{font-weight:900;color:#a31f35}
 .prep .on{display:flex;align-items:center;gap:8px;min-height:44px}.on input{width:22px;height:22px}
 @media(max-width:640px){.rev article{grid-template-columns:minmax(0,1fr)}}
+/* ---------- battle ---------- */
+.chip.vent{opacity:.5}.sats{align-items:center}.sats>b{font-size:clamp(15px,1.6vw,30px)}.sats span b{color:var(--pop);margin-left:.25em}
+.satser{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center}.satser button{min-height:64px;padding:0;font-size:30px}
+.satser output{font:900 72px/1.1 Unbounded,Figtree,sans-serif;color:var(--pop);font-variant-numeric:tabular-nums}
+.ph input[type=range]{width:100%;min-height:44px;accent-color:var(--pop);margin:0}
+.hurtig{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.hurtig button{padding-inline:6px}
+.paa{margin:0;justify-self:start;background:var(--pop);color:#0a2226;border-radius:99px;padding:.3em .9em;font-weight:900}
 /* ---------- hints ---------- */
 .hint:empty{display:none}.hint{display:grid;gap:10px}
 .hint p{margin:0;background:var(--pop);color:#0a2226;border-radius:16px;padding:.55em .9em;font-weight:700;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both;justify-self:start;max-width:100%}
@@ -289,10 +296,15 @@ const ROUNDS=[
  {id:'d4',k:'mc',s:25,q:'Rådhuset serverede Aarhussæt for mestrene. Hvad er det?',o:['Hof og Gammel Dansk','Ceres Top og Arnbitter','Champagne og Ga-Jol','Tuborg og Fisk'],a:1,f:'Ceres Top og Arnbitter. Den samlede forplejning løb op i 25.000 kr.'},
  {id:'d5',k:'text',s:45,q:'Hvem scorede det første mål i guldkampen på Brøndby Stadion?',acc:[['Henrik Dalsgaard','Dalsgaard']],f:'Henrik Dalsgaard efter tre minutter på oplæg af Gift Links. Kevin Yakob lavede 2-0.'}
 ]},
-{t:'Musikquiz',d:'Ét sekund, syng videre, og kunstner og titel.',music:1,q:[
- ...[1,2,3].map(n=>({id:'e'+n,k:'text',s:40,m:'sek',lab:'1 sekund, sang '+n,q:'Ét sekund. Hvilken sang er det?'})),
- ...[4,5,6].map(n=>({id:'e'+n,k:'text',s:60,m:'syng',lab:'Syng videre, sang '+(n-3),q:'Musikken stopper. Hvad synger de så?'})),
- ...[7,8,9].map(n=>({id:'e'+n,k:'text',s:45,m:'begge',lab:'Kunstner og titel, sang '+(n-6),q:'Hvem synger, og hvad hedder sangen?'}))
+{t:'Battle round',d:'Otte spørgsmål om Aarhus. Sats dine point, før du ser spørgsmålet. Rigtigt svar: du vinder indsatsen. Forkert: du mister den.',battle:1,q:[
+ {id:'b11',k:'mc',s:25,cat:'Byens navn',q:'Hvad betyder Aros, det gamle navn for Aarhus?',o:['Åmunding','Havnens rose','Ny handelsplads','Ørnens hus'],a:0,f:'Byen voksede op dér, hvor åen løber ud i bugten.'},
+ {id:'b12',k:'mc',s:25,cat:'Dokk1',q:'I Dokk1 hænger verdens største rørklokke. Hvornår lyder den?',o:['Når et skib lægger til','Når AGF vinder','Når en bog bliver lånt','Når et barn bliver født'],a:3,f:'Nybagte forældre kan slå på Gongen fra fødeafdelingen i Skejby.'},
+ {id:'b13',k:'num',s:35,cat:'Rådhuset',q:'Hvor højt er tårnet på Aarhus Rådhus?',u:'meter',a:60,f:'60 meter. Det var slet ikke med i de første tegninger.'},
+ {id:'b14',k:'mc',s:25,cat:'Musik fra Aarhus',q:'Hvilket af de her bands kommer fra Aarhus?',o:['Gasolin’','Shu-bi-dua','TV-2','Sort Sol'],a:2,f:'TV-2 blev dannet i Aarhus med Steffen Brandt i front.'},
+ {id:'b15',k:'text',s:40,cat:'Ved vandet',q:'Hvad hedder den runde træbro, der går ud i bugten ved Varna?',acc:[['Den Uendelige Bro','Uendelige Bro','uendelig bro','uendelighedsbroen','infinite bridge']],f:'Den Uendelige Bro blev lavet til Sculpture by the Sea i 2015.'},
+ {id:'b16',k:'mc',s:25,cat:'Kulturbyen',q:'Aarhus var europæisk kulturhovedstad i 2017. Hvilken by delte vi titlen med?',o:['Valletta på Malta','Pafos på Cypern','Matera i Italien','Riga i Letland'],a:1,f:'Aarhus og Pafos var europæiske kulturhovedstæder sammen.'},
+ {id:'b17',k:'num',s:35,cat:'Domkirken',q:'Aarhus Domkirke er Danmarks længste kirke. Hvor lang er den?',u:'meter',a:93,f:'93 meter fra ende til anden.'},
+ {id:'b18',k:'order',s:60,cat:'Byens historie. Sidste chance!',q:'Hvad åbnede først? Sæt dem i rækkefølge, ældst først.',o:['Den Gamle By','Aarhus Rådhus','ARoS','Dokk1'],f:'1914, 1941, 2004 og 2015.'}
 ]}
 ];
 const ART_URL='https://claude.ai/artifact/75nSUWDdAkJCzKMdYXWWNx';
@@ -375,20 +387,18 @@ function screenApp(){
  let G=LS.get('game',null);
  const fresh=()=>({ep:uid(5),v:2,phase:'lobby',r:0,i:0,hist:[],players:G?G.players:{},ans:{},ov:{},pts:{},adj:{},ends:0});
  if(!G)G=fresh();else if(G.v!==2){const n=G.players;G=fresh();G.players=n}
- let P=LS.get('prep',{zones:{},txt:{},music:{}}),haveImg={},prepOpen=false,anim=0,fx=null,lockAt=0,lastKey='';
+ let P=LS.get('prep',{zones:{},txt:{},music:{}}),haveImg={},prepOpen=false,anim=0,fx=null,lockAt=0,betAt=0,lastKey='';
  const him=Himmel(true);
  const save=()=>{if(!G.pv)LS.set('game',G)};
- const song=q=>P.music[q.id]||{};
  /* spørgsmålene i runde r med værtens rettelser (P.edit), nye spørgsmål (P.nye) og rækkefølge (P.ord) */
  const qs=r=>{const o=(P.ord||{})[r]||[],a=[...ROUNDS[r].q,...((P.nye||{})[r]||[])],n=q=>{const i=o.indexOf(q.id==='a9'&&!o.includes('a9')?'a7':q.id);return i<0?1e3+a.indexOf(q):i};return [...a].sort((x,y)=>n(x)-n(y)).map(q=>({...q,...((P.edit||{})[q.id]||{})}))};
- const mangel=(q,R)=>{if(R.music)return (q.m==='syng'?song(q).line:song(q).title)?'':'mangler sang';if(!String(q.q||'').trim())return 'mangler spørgsmål';
+ const mangel=(q,R)=>{if(!String(q.q||'').trim())return 'mangler spørgsmål';
   if(q.k==='mc'){const o=q.o.map(x=>String(x).trim());if(o.filter(Boolean).length<2)return 'mangler svarmuligheder';if(!o[q.a])return 'mangler det rigtige svar'}
   if(q.k==='order'&&q.o.filter(x=>String(x).trim()).length<3)return 'mangler ting at sætte i rækkefølge';if(q.k==='num'&&!Number.isFinite(q.a))return 'mangler svar';
   if(q.k==='liste')return q.acc.filter(l=>l.some(x=>String(x).trim())).length<2?'mangler svar på listen':'';if(q.k==='text'&&!(P.txt[q.id]||'').trim()&&!q.acc.some(l=>l.some(x=>String(x).trim())))return 'mangler svar';return R.img&&!haveImg[q.id]?'mangler billede':''};
  const full=q=>{if(!q)return q;const c={...q};
   if(c.k==='mc'){const keep=c.o.map((x,i)=>[String(x).trim(),i]).filter(x=>x[0]);c.a=keep.findIndex(x=>x[1]===c.a);c.o=keep.map(x=>x[0])}else if(c.k==='order')c.o=c.o.map(x=>String(x).trim()).filter(Boolean);else if(c.k==='liste')c.acc=c.acc.map(l=>l.map(x=>String(x).trim()).filter(Boolean)).filter(l=>l.length);
   if(q.k==='text'&&P.txt[q.id]&&P.txt[q.id].trim()){c.acc=[P.txt[q.id].split(/[,;]/).map(s=>s.trim()).filter(Boolean)];if(c.acc[0]?.[0]!==(q.acc[0]||[])[0]&&((P.edit||{})[q.id]||{}).f==null)c.f=''}
-  if(q.m){const s=song(q);c.acc=q.m==='syng'?[[s.line||'']]:[[s.title||''],[s.artist||'']];c.f='';if(q.m==='syng')c.f=[s.title,s.artist].filter(Boolean).join(' · ')}
   return c};
  const list=r=>{const R=ROUNDS[r];return qs(r).filter(q=>!(P.off||{})[q.id]&&!mangel(q,R)).map(full)};
  const cur=()=>list(G.r)[G.i];
@@ -402,30 +412,40 @@ function screenApp(){
  const show=(q,v)=>v==null||v===''?'':q.k==='mc'?q.o[v]:q.k==='num'?fmt(v,0):q.k==='order'?v.map(x=>q.o[x]).join(' → '):q.k==='liste'?(t=>v.map((b,i)=>b+(t.m[i]>=0?' ✓':' ✗')).join(', '))(traef(q,v)):String(v);
  /* Talspørgsmål: ét point for hver deltager, man er tættere på end (den længst fra får 0). Rammer man plet: dobbelt op på førstepladsen. Andre spørgsmål: fuldt hus = antal deltagere minus 1 */
  const top1=()=>Math.max(1,Object.keys(G.players).length-1);
+ /* battle: indsatsen ligger i G.bet. Man kan satse fra 0 til alt, hvad man har, og altid op til 5. Man kan aldrig tabe mere, end man har */
+ const erB=()=>!!ROUNDS[G.r].battle;
+ const loft=q=>{const t=totals(q.id),o={};Object.keys(G.players).forEach(p=>o[p]=Math.max(5,t[p]));return o};
+ const sats=q=>{const B=(G.bet||{})[q.id]||{},m=loft(q),o={};Object.keys(G.players).forEach(p=>o[p]=Math.min(m[p],Math.max(0,B[p]||0)));return o};
+ const tab=q=>{const t=totals(q.id),b=sats(q),o={};Object.keys(b).forEach(p=>o[p]=Math.max(0,Math.min(b[p],t[p])));return o};
+ const vandt=q=>{const A=G.ans[q.id]||{},all=Object.keys(G.players).filter(p=>A[p]!=null);
+  if(q.k==='num'){const d=p=>Math.abs(A[p]-q.a),m=Math.min(...all.map(d));return all.filter(p=>d(p)-m<1e-9)}
+  if(q.k==='liste'){const n=p=>traef(q,A[p]).n,m=Math.max(1,...all.map(n));return all.filter(p=>n(p)===m)}
+  return all.filter(p=>q.k==='mc'?A[p]===q.a:q.k==='order'?A[p].every((x,i)=>x===i):q.acc.every(l=>hit(A[p],l)))};
  const auto=q=>{const A=G.ans[q.id]||{},out={},all=Object.keys(G.players),M=top1();
+  if(erB()){const w=vandt(q),b=sats(q),t=tab(q);all.forEach(p=>out[p]=w.includes(p)?b[p]:-t[p]);return out}
   if(q.k==='num'){const d=p=>typeof A[p]==='number'?Math.abs(A[p]-q.a):Infinity;all.forEach(p=>{if(d(p)<1e-9)out[p]=2*M;else if(d(p)<Infinity)out[p]=all.length===1?1:all.filter(o=>d(o)-d(p)>1e-9).length})}
   else if(q.k==='liste')all.filter(p=>A[p]!=null).forEach(p=>out[p]=traef(q,A[p]).n);
   else all.filter(p=>A[p]!=null).forEach(p=>{const v=A[p];out[p]=Math.round(M*(q.k==='mc'?(v===q.a?1:0):q.k==='order'?(Array.isArray(v)?v.filter((x,i)=>x===i).length/q.o.length:0):q.acc.filter(l=>hit(v,l)).length/q.acc.length))});
   return out};
- const exact=q=>q.k==='num'?Object.keys(G.players).filter(p=>typeof (G.ans[q.id]||{})[p]==='number'&&Math.abs(G.ans[q.id][p]-q.a)<1e-9):[];
+ const exact=q=>q.k==='num'&&!erB()?Object.keys(G.players).filter(p=>typeof (G.ans[q.id]||{})[p]==='number'&&Math.abs(G.ans[q.id][p]-q.a)<1e-9):[];
  const points=q=>({...auto(q),...(G.ov[q.id]||{})});
- const totals=()=>{const t={};Object.keys(G.players).forEach(p=>t[p]=G.adj[p]||0);Object.values(G.pts).forEach(o=>Object.keys(o).forEach(p=>{if(p in t)t[p]+=o[p]}));return t};
+ const totals=ud=>{const t={};Object.keys(G.players).forEach(p=>t[p]=G.adj[p]||0);Object.entries(G.pts).filter(e=>e[0]!==ud).forEach(([,o])=>Object.keys(o).forEach(p=>{if(p in t)t[p]+=o[p]}));return t};
  const ranking=()=>{const t=totals();return Object.keys(t).map(p=>({p,n:G.players[p],s:t[p]})).sort((a,b)=>b.s-a.s||a.n.localeCompare(b.n,'da'))};
  const nextLabel=()=>{const n=list(G.r).length;switch(G.phase){
-  case'lobby':return'Start quizzen';case'intro':return n?'Første spørgsmål':'Spring runden over';
+  case'lobby':return'Start quizzen';case'intro':return n?(erB()?'Åbn for indsatser':'Første spørgsmål'):'Spring runden over';case'bet':return'Vis spørgsmålet';
   case'q':return'Luk for svar';case'lock':return'Vis svaret';
-  case'reveal':return G.i+1<n?'Næste spørgsmål':'Vis stillingen';
+  case'reveal':return G.i+1<n?erB()?'Næste indsats':'Næste spørgsmål':'Vis stillingen';
   case'score':return G.r===2?'Affyr raketten':G.r+1<ROUNDS.length?'Næste runde':'Kår vinderen';default:return'Færdig'}};
 
  function go(phase,r,i){G.hist.push([G.phase,G.r,G.i]);G.hist=G.hist.slice(-60);enter(phase,r,i)}
- function enter(phase,r=G.r,i=G.i){if(phase==='q'&&G.hint&&(G.phase==='intro'||G.r!==r||G.i!==i)){const q=list(r)[i];if(q)delete G.hint[q.id]}G.phase=phase;G.r=r;G.i=i;if(phase==='q'){const q=cur();G.ends=Date.now()+(G.pv?36e5:q.s*1000);snd.q()}if(phase==='lock'){lockAt=Date.now();snd.lock()}
+ function enter(phase,r=G.r,i=G.i){if(phase==='q'&&G.hint&&(G.phase==='intro'||G.r!==r||G.i!==i)){const q=list(r)[i];if(q)delete G.hint[q.id]}G.phase=phase;G.r=r;G.i=i;if(phase==='bet'){const q=cur();if(q)delete G.ov[q.id];snd.q()}if(phase==='q'){betAt=Date.now();const q=cur();G.ends=Date.now()+(G.pv?36e5:q.s*1000);snd.q()}if(phase==='lock'){lockAt=Date.now();snd.lock()}
   if(phase==='reveal'){const q=cur();G.pts[q.id]=points(q);snd.ok()}save();sync()}
  function next(){const n=list(G.r).length;switch(G.phase){
-  case'lobby':return go('intro',0,0);case'intro':return n?go('q',G.r,0):G.r+1<ROUNDS.length?go('intro',G.r+1,0):go('final',G.r,0);
-  case'q':return go('lock');case'lock':return go('reveal');
-  case'reveal':return G.i+1<n?go('q',G.r,G.i+1):go('score');
+  case'lobby':return go('intro',0,0);case'intro':return n?go(erB()?'bet':'q',G.r,0):G.r+1<ROUNDS.length?go('intro',G.r+1,0):go('final',G.r,0);
+  case'bet':return go('q');case'q':return go('lock');case'lock':return go('reveal');
+  case'reveal':return G.i+1<n?go(erB()?'bet':'q',G.r,G.i+1):go('score');
   case'score':return G.r+1<ROUNDS.length?go('intro',G.r+1,0):go('final')}}
- function back(){const h=G.hist.pop();if(!h)return;if(h[0]==='q'||h[0]==='lock'){const q=list(h[1])[h[2]];if(q)delete G.pts[q.id]}enter(...h)}
+ function back(){const h=G.hist.pop();if(!h)return;if(['bet','q','lock'].includes(h[0])){const q=list(h[1])[h[2]];if(q)delete G.pts[q.id]}enter(...h)}
  function cmd(c){const a=c.a;if(c.c==='next'){if(c.at===G.phase+G.r+'-'+G.i)next()}else if(c.c==='back')back();
   else if(c.c==='time'&&G.phase==='q'){G.ends=Math.max(Date.now(),G.ends)+15000;save();sync()}
   else if(c.c==='pts'){const q=cur();if(q){(G.ov[q.id]=G.ov[q.id]||{})[a.p]=a.v;if(G.phase==='reveal')G.pts[q.id]=points(q);save();sync()}}
@@ -436,35 +456,43 @@ function screenApp(){
   else if(c.c==='new')newGame()}
  function newGame(){const names=G.players;G=fresh();G.players=names;save();net.clear();lastKey='';sync()}
 
- function sync(){const q=['q','lock','reveal'].includes(G.phase)?cur():null,R=ROUNDS[G.r],T=totals();
+ const kat=q=>String(q.cat||'').trim()||'Overraskelse';
+ function sync(){const bq=G.phase==='bet'?cur():null;if(G.phase==='bet'&&!bq)G.phase='score';const q=['q','lock','reveal'].includes(G.phase)?cur():null,R=ROUNDS[G.r],T=totals();
   if(['q','lock','reveal'].includes(G.phase)&&!q){G.phase='score'}
   const st={ep:G.ep,phase:G.phase,r:G.r,i:G.i,n:list(G.r).length,title:R.t,names:G.players,tot:T};
   if(q){st.q={id:q.id,k:q.k,t:q.q,u:q.u||'',neg:q.neg||0,ends:G.phase==='q'?G.ends:0};if(q.k==='mc')st.q.o=q.o;if(q.k==='liste')st.q.max=q.acc.length;if(G.phase!=='reveal')st.q.hint=vist(q);if(q.k==='order'){st.q.perm=shuffle(q.id,q.o.length);st.q.o=st.q.perm.map(x=>q.o[x])}
    if(G.phase==='reveal'){st.ans=right(q);st.pts=G.pts[q.id]||{};st.max=q.k==='liste'?q.acc.length:top1();if(q.k==='liste')st.li=1;st.hit=exact(q)}}
+  if(bq)st.bet={id:bq.id,cat:kat(bq),max:loft(bq)};if(q&&R.battle)st.sats=sats(q);
   net.set('state',st);
   const h={at:G.phase+G.r+'-'+G.i,next:nextLabel(),phase:G.phase,r:G.r,title:G.phase==='lobby'?'Klar til start':R.t,rank:ranking(),back:G.hist.length>0,max:top1(),num:q&&q.k==='num'?1:0,li:q&&q.k==='liste'?1:0,ends:G.phase==='q'?G.ends:0,gold:!!R.gold};
-  if(q){const A=G.ans[q.id]||{},pt=points(q);h.q=q.q;h.ans=right(q);h.fact=q.f||'';h.pos=(G.i+1)+' af '+st.n;if(G.phase!=='reveal'&&hints(q).length)h.hint={l:hints(q),v:vist(q).length};h.sheet=Object.keys(G.players).map(p=>({p,n:G.players[p],v:show(q,A[p]),s:pt[p]||0}))}
-  else if(G.phase==='intro'&&!st.n)h.warn=R.img?'Ingen billeder lagt ind endnu.':'Ingen sange lagt ind endnu.';
+  if(bq){const B=(G.bet||{})[bq.id]||{};h.kat=kat(bq);h.pos=(G.i+1)+' af '+st.n;h.bets=Object.keys(G.players).map(p=>({n:G.players[p],v:B[p]??null}))}
+  if(q){const A=G.ans[q.id]||{},pt=points(q);if(R.battle)h.bt={s:sats(q),t:tab(q)};h.q=q.q;h.ans=right(q);h.fact=q.f||'';h.pos=(G.i+1)+' af '+st.n;if(G.phase!=='reveal'&&hints(q).length)h.hint={l:hints(q),v:vist(q).length};h.sheet=Object.keys(G.players).map(p=>({p,n:G.players[p],v:show(q,A[p]),s:pt[p]||0}))}
+  else if(G.phase==='intro'&&!st.n)h.warn=R.img?'Ingen billeder lagt ind endnu.':'Ingen spørgsmål i runden endnu.';
   net.set('host',h);render()}
 
  /* --- tegning --- */
  const clean=()=>{cancelAnimationFrame(anim);if(fx){fx();fx=null}};
  const bar=x=>`<div class="bar"><span>Runde ${G.r+1} · ${esc(ROUNDS[G.r].t)}</span><span class="sp"></span>${x||''}</div>`;
- const tools=`<div class="tools"><button data-t="rev">Gennemgå spørgsmål</button><button data-t="ret">Ret spørgsmål</button><button data-t="prep">Klargør billeder og sange</button><button data-t="host">Vært</button><button data-t="fs">Fuld skærm</button><button data-t="back">Tilbage</button><button data-t="next">Næste</button></div>`;
+ const tools=`<div class="tools"><button data-t="rev">Gennemgå spørgsmål</button><button data-t="ret">Ret spørgsmål</button><button data-t="prep">Klargør billeder og lyd</button><button data-t="host">Vært</button><button data-t="fs">Fuld skærm</button><button data-t="back">Tilbage</button><button data-t="next">Næste</button></div>`;
  function render(){$('#pvb')?.remove();if(G.pv){const b=document.createElement('div');b.id='pvb';b.innerHTML='<b>Prøvevisning</b><button data-p="b">Tilbage</button>'+(['q','lock'].includes(G.phase)&&hints(cur()).length?'<button data-p="h">Vis hint</button>':'')+'<button data-p="n">Næste</button><button data-p="o">Til oversigten</button>';b.onclick=e=>{const p=e.target.dataset.p;e.target.blur();if(p==='n')next();else if(p==='b')back();else if(p==='h')visHint();else if(p==='o')pvRet?edit(pvRet.r,pvRet.id):review({r:G.r})};document.body.append(b)}
   document.body.dataset.r=G.phase==='lobby'||G.phase==='final'?'':G.r;
   const q=['q','lock','reveal'].includes(G.phase)?cur():null,key=[G.ep,G.phase,G.r,G.i].join();
   if(key===lastKey)return patch(q);lastKey=key;clean();him.vis(G.phase,G.r);
-  if(G.phase==='lobby')lobby();else if(G.phase==='intro')ROUNDS[G.r].gold?gold():intro();else if(q)question(q);else if(G.phase==='score')scores('Stillingen');else final();
+  if(G.phase==='lobby')lobby();else if(G.phase==='intro')ROUNDS[G.r].gold?gold():intro();else if(q)question(q);else if(G.phase==='bet')bet(cur());else if(G.phase==='score')scores('Stillingen');else final();
   patch(q)}
  function patch(q){
   if(G.phase==='lobby'){const f=$('.folk');if(f)f.innerHTML=Object.values(G.players).map(n=>`<span class="chip">${esc(n)}</span>`).join('')||'<span class="lead">Venter på de første deltagere …</span>';return}
+  if(G.phase==='bet'){const b=cur(),B=b&&(G.bet||{})[b.id]||{},N=Object.keys(G.players),c=$('#cnt'),f=$('.folk');if(c)c.textContent=N.filter(p=>B[p]!=null).length+' af '+N.length+' har satset';if(f)f.innerHTML=N.map(p=>`<span class="chip ${B[p]!=null?'':'vent'}">${esc(G.players[p])}${B[p]!=null?' ✓':''}</span>`).join('')}
+  const sa=$('#sats');if(sa&&q)sa.innerHTML='<b>På spil</b>'+Object.entries(sats(q)).sort((a,b)=>b[1]-a[1]).map(([p,v])=>`<span>${esc(G.players[p])} <b>${v}</b></span>`).join('');
   if(q){const c=$('#cnt');if(c){const N=Object.keys(G.players).length,A=G.ans[q.id]||{};c.textContent=Object.keys(G.players).filter(p=>A[p]!=null).length+' af '+N+' har svaret'}const hb=$('#hint');if(hb&&hb.childElementCount!==vist(q).length)hb.innerHTML=hintHTML(vist(q));const ph=$('#pvb [data-p=h]');if(ph)ph.hidden=vist(q).length>=hints(q).length;const e=$('#res');if(e&&G.phase==='reveal')e.innerHTML=results(q)}
   if(G.phase==='score'||G.phase==='final'){const s=$('.score');if(s)s.innerHTML=rows()}}
- function lobby(){app.innerHTML=`<div class="tv"><div class="stage" style="justify-content:flex-start"><div class="lobby"><div><h1>Nytårsquiz 2026</h1><div class="rlist"><span>Året der gik</span><span>Hvem gemmer sig?</span><span>Talknuseren</span><span>Surpriserunden</span><span>Musikquiz</span></div><div class="folk"></div></div><div class="qr" id="qr"></div></div></div>${tools}</div>`;qrBox($('#qr'),joinUrl(),net.kind==='mq'?`<div class="code">${esc(net.room.toUpperCase())}</div>`:'Scan og vær med');$('.tools').classList.add('on')}
- function intro(){const R=ROUNDS[G.r],n=list(G.r).length;app.innerHTML=`<div class="tv"><div class="stage"><p class="lead pop">Runde ${G.r+1} af 5</p><h1 class="pop" style="font-size:clamp(48px,10vw,210px)">${esc(R.t)}</h1><p class="lead pop">${esc(R.d)}</p>${n?'':`<p class="lead"><b>${R.img?'Billederne mangler. Læg dem ind under Klargør.':'Sangene mangler. Læg dem ind under Klargør.'}</b></p>`}</div>${tools}</div>`}
+ function lobby(){app.innerHTML=`<div class="tv"><div class="stage" style="justify-content:flex-start"><div class="lobby"><div><h1>Nytårsquiz 2026</h1><div class="rlist"><span>Året der gik</span><span>Hvem gemmer sig?</span><span>Talknuseren</span><span>Battle round</span></div><div class="folk"></div></div><div class="qr" id="qr"></div></div></div>${tools}</div>`;qrBox($('#qr'),joinUrl(),net.kind==='mq'?`<div class="code">${esc(net.room.toUpperCase())}</div>`:'Scan og vær med');$('.tools').classList.add('on')}
+ function intro(){const R=ROUNDS[G.r],n=list(G.r).length;app.innerHTML=`<div class="tv"><div class="stage"><p class="lead pop">Runde ${G.r+1} af 5</p><h1 class="pop" style="font-size:clamp(48px,10vw,210px)">${esc(R.t)}</h1><p class="lead pop">${esc(R.d)}</p>${n?'':`<p class="lead"><b>${R.img?'Billederne mangler. Læg dem ind under Klargør.':'Der er ingen spørgsmål i runden. Tilføj dem under Ret spørgsmål.'}</b></p>`}</div>${tools}</div>`}
+ function bet(q){app.innerHTML=`<div class="tv">${bar(`<span id="cnt"></span><span>${G.i+1} af ${list(G.r).length}</span>`)}<div class="stage"><p class="lead pop">Kategori</p><h1 class="pop" style="font-size:clamp(40px,8vw,170px);overflow-wrap:anywhere">${esc(kat(q))}</h1><p class="lead pop">Hvor mange point tør du satse? Vælg på telefonen, før spørgsmålet kommer.</p><div class="folk"></div></div>${tools}</div>`}
+ const teg=v=>v>0?'+'+v:v<0?'−'+-v:'0';
  function results(q){const A=G.ans[q.id]||{},pt=G.pts[q.id]||{};let ids=Object.keys(G.players).filter(p=>A[p]!=null);
   if(q.k==='num')ids.sort((a,b)=>Math.abs(A[a]-q.a)-Math.abs(A[b]-q.a));else ids.sort((a,b)=>(pt[b]||0)-(pt[a]||0));
+  if(erB())return Object.keys(G.players).sort((a,b)=>pt[b]-pt[a]).map(p=>`<span class="${pt[p]>0?'hit':''}">${esc(G.players[p])}${q.k==='num'||q.k==='text'?': '+(esc(show(q,A[p]))||'intet svar'):''} <b>${teg(pt[p])}</b></span>`).join('');
   if(q.k==='mc'||q.k==='order'||q.k==='liste')return ids.filter(p=>pt[p]).map(p=>`<span class="hit">${esc(G.players[p])} +${pt[p]}</span>`).join('')||'<span>Ingen fik point her</span>';
   return ids.map(p=>`<span class="${pt[p]?'hit':''}">${esc(G.players[p])}: ${esc(show(q,A[p]))}${pt[p]?' +'+pt[p]:''}</span>`).join('')||'<span>Ingen svarede</span>'}
  function question(q){const rv=G.phase==='reveal',op=G.phase==='q',R=ROUNDS[G.r],A=G.ans[q.id]||{};
@@ -472,10 +500,11 @@ function screenApp(){
   const time=op?'<div class="timer"><i id="tm"></i></div>':'';
   let body='';
   if(q.k==='mc')body=`<h2>${esc(q.q)}</h2><div class="opts">${q.o.map((o,i)=>`<div class="opt ${rv?(i===q.a?'ok':'no'):''}"><b>${'ABCD'[i]}</b><span>${esc(o)}</span>${rv?`<span class="who">${who(i)}</span>`:''}</div>`).join('')}</div>`;
-  else if(q.k==='liste')body=rv?`<h2 style="font-size:clamp(20px,2.4vw,46px)">${esc(q.q)}</h2><div class="opts top" style="--rk:${Math.ceil(q.acc.length/2)}">${q.acc.map((l,i)=>`<div class="opt ok" style="animation-delay:${i*260}ms"><b>${i+1}</b><span>${esc(l[0])}</span><span class="who">${Object.keys(A).filter(p=>G.players[p]&&traef(q,A[p]).punkter.includes(i)).map(p=>esc(G.players[p])).join(', ')}</span></div>`).join('')}</div>`:`<h2 style="font-size:clamp(34px,5.6vw,112px)">${esc(q.q)}</h2><p class="lead">Skriv op til ${q.acc.length} bud på telefonen. Hvert rigtigt svar giver 1 point.</p>`;
-  else if(q.k==='order'){const pm=shuffle(q.id,q.o.length);body=`<h2>${esc(q.q)}</h2><div class="opts">${(rv?q.o:pm.map(x=>q.o[x])).map((o,i)=>`<div class="opt ${rv?'ok':''}"><b>${rv?i+1:'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>`}
+  else if(q.k==='liste')body=rv?`<h2 style="font-size:clamp(20px,2.4vw,46px)">${esc(q.q)}</h2><div class="opts top" style="--rk:${Math.ceil(q.acc.length/2)}">${q.acc.map((l,i)=>`<div class="opt ok" style="animation-delay:${i*260}ms"><b>${i+1}</b><span>${esc(l[0])}</span><span class="who">${Object.keys(A).filter(p=>G.players[p]&&traef(q,A[p]).punkter.includes(i)).map(p=>esc(G.players[p])).join(', ')}</span></div>`).join('')}</div>`:`<h2 style="font-size:clamp(34px,5.6vw,112px)">${esc(q.q)}</h2><p class="lead">Skriv op til ${q.acc.length} bud på telefonen. ${R.battle?'Den, der får flest rigtige, vinder sin indsats.':'Hvert rigtigt svar giver 1 point.'}</p>`;
+  else if(q.k==='order'){const pm=shuffle(q.id,q.o.length);body=`<h2>${esc(q.q)}</h2><div class="opts">${(rv?q.o:pm.map(x=>q.o[x])).map((o,i)=>`<div class="opt ${rv?'ok':''}"><b>${rv?i+1:'ABCD'[i]}</b><span>${esc(o)}</span></div>`).join('')}</div>${R.battle&&!rv?'<p class="lead">Alle skal stå rigtigt, før du vinder.</p>':''}`}
   else if(R.img)body=`<div class="pic"><canvas id="pic"></canvas><div style="display:grid;gap:3vh">${rv?`<div class="answer" style="font-size:clamp(26px,3vw,60px);overflow-wrap:anywhere">${esc(right(q))}</div>`:`<h2>${esc(q.q)}</h2><p class="lead">Skriv navnet på telefonen.</p><div id="hint" class="hint"></div>`}${rv?`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`:''}</div></div>`;
-  else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">${q.u?`Svar i ${esc(q.u)}. `:''}Tættest på vinder.</p>`:''}`;
+  else body=`${q.lab?`<p class="lead">${esc(q.lab)}</p>`:''}<h2 ${rv?'style="font-size:clamp(22px,2.8vw,54px)"':'style="font-size:clamp(34px,5.6vw,112px)"'}>${esc(q.q)}</h2>${rv?`<div class="answer pop">${esc(right(q))}</div>`:q.k==='num'?`<p class="lead">${q.u?`Svar i ${esc(q.u)}. `:''}${R.battle?'Den tætteste vinder sin indsats.':'Tættest på vinder.'}</p>`:''}`;
+  if(!rv&&R.battle)body+='<div id="sats" class="res sats"></div>';
   if(!rv&&!R.img)body+='<div id="hint" class="hint"></div>';
   if(rv&&!R.img)body+=`<p class="fact">${esc(q.f)}</p><div class="res" id="res"></div>`;
   app.innerHTML=`<div class="tv">${bar(`<span id="cnt"></span>${op?'<span class="cnt" id="sec"></span>':G.phase==='lock'?'<span class="cnt">Lukket</span>':''}`)}<div class="stage">${body}${time}</div>${tools}</div>`;
@@ -494,16 +523,14 @@ function screenApp(){
 
  /* --- klargøring --- */
  const soeg=q=>q.find&&!P.txt[q.id]?q.find:((P.txt[q.id]||(q.acc[0]||[])[0]||'person').split(/[,;]/)[0]+' 2026');
- const faner=a=>`<nav class="faner" aria-label="Klargøring">${[['rev','Gennemgå'],['ret','Ret spørgsmål'],['prep','Billeder og sange']].map(([k,t])=>`<button data-tab="${k}" ${k===a?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;
+ const faner=a=>`<nav class="faner" aria-label="Klargøring">${[['rev','Gennemgå'],['ret','Ret spørgsmål'],['prep','Billeder og lyd']].map(([k,t])=>`<button data-tab="${k}" ${k===a?'aria-current="page"':''}>${t}</button>`).join('')}</nav>`;
  document.addEventListener('click',e=>{const t=e.target.dataset?.tab;if(!t||e.target.getAttribute('aria-current'))return;$('.prep [data-x=close]')?.click();({rev:review,ret:edit,prep})[t]()});
- function prep(){prepOpen=true;const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in"><header><h1>Klargør billeder og sange</h1><button data-x="close">Færdig</button></header>${faner('prep')}
+ function prep(){prepOpen=true;const d=document.createElement('div');d.className='prep';d.innerHTML=`<div class="in"><header><h1>Klargør billeder og lyd</h1><button data-x="close">Færdig</button></header>${faner('prep')}
   <p>Alt gemmes i browseren på denne computer. Gør det derfor på den computer og i den browser, der skal være storskærm.</p>
   <h2>Runde 2: billeder fra 2026</h2><p>Find et billede, kopiér det, klik på feltet og sæt ind med Cmd+V eller Ctrl+V. Du kan også trække en fil ind. Klik så på personens ansigt, og justér størrelsen.</p>
   ${qs(1).map(q=>`<section class="card" data-id="${q.id}"><div class="im"></div><div class="f"><label>Rigtigt svar (flere stavemåder med komma)<input type="text" data-k="txt" id="t-${q.id}" value="${esc(P.txt[q.id]||(q.acc[0]||[]).join(', '))}"></label><label>Hints, ét på hver linje. Du viser dem ét ad gangen fra din telefon.<textarea data-k="hint" id="h-${q.id}" rows="3">${esc(q.hint||'')}</textarea></label><label>Sløringens størrelse<input type="range" min="4" max="40" id="z-${q.id}" value="${Math.round((P.zones[q.id]||{r:.13}).r*100)}"></label><a href="https://www.google.com/search?udm=2&q=${encodeURIComponent(soeg(q))}" target="_blank" rel="noopener">Søg billede: ${esc(soeg(q))}</a><div class="mini"><button class="l" data-x="file">Vælg fil</button><button class="l" data-x="del">Fjern billede</button></div></div></section>`).join('')}
   <h2>Runde 4: lyden, når raketten springer</h2><p>Raketten springer med et brag. Du kan bruge din egen lydfil i stedet, for eksempel en optagelse fra stadion.</p>
   <div class="card" style="grid-template-columns:minmax(0,1fr)"><p id="kst" role="status"></p><div class="mini" style="align-items:end"><button data-x="kplay">Afspil lyden</button><button class="l" data-x="kfil">Vælg lydfil</button><button class="l" data-x="kdel">Brug braget igen</button><label>Start i filen (sekunder)<input type="number" id="ks" min="0" step="0.5" value="${LS.get('korstart',0)}" style="background:#f7f1e3;min-height:46px;font-size:17px"></label></div></div>
-  <h2>Runde 5: musikquiz</h2><p>Sange uden titel springes over. Musikken afspiller du selv ved siden af.</p>
-  ${ROUNDS[4].q.map(q=>{const s=song(q);return `<section class="card" style="grid-template-columns:minmax(0,1fr)" data-id="${q.id}"><h3 style="font-size:17px">${q.lab}</h3><div class="f" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><label>Titel<input type="text" data-k="title" id="m1-${q.id}" value="${esc(s.title)}"></label><label>Kunstner<input type="text" data-k="artist" id="m2-${q.id}" value="${esc(s.artist)}"></label>${q.m==='syng'?`<label>Teksten der mangler<input type="text" data-k="line" id="m3-${q.id}" value="${esc(s.line)}"></label>`:''}</div></section>`}).join('')}
   <div class="mini"><button class="l" data-x="new">Nulstil point og start forfra</button></div></div><input type="file" accept="image/*" hidden><input type="file" id="kf" accept="audio/*,video/mp4,video/quicktime" hidden>`;
   document.body.append(d);const fi=$('input[type=file]',d);let act=null,stopK=null;
   const kst=async()=>{const o=await getBlob('korlyd');$('#kst',d).textContent=o?'Bruger din egen lydfil'+(o.name?': '+o.name:'')+'.':'Bruger braget.'};kst();
@@ -521,7 +548,7 @@ function screenApp(){
    else if(e.target.tagName==='CANVAS'){const r=e.target.getBoundingClientRect();P.zones[id].x=(e.clientX-r.left)/r.width;P.zones[id].y=(e.clientY-r.top)/r.height;paint(id);LS.set('prep',P)}
    if(e.target.className==='drop')toast('Klar. Sæt billedet ind med Cmd+V eller Ctrl+V.')});
   fi.addEventListener('change',()=>act&&fi.files[0]&&take(act,fi.files[0]));
-  d.addEventListener('input',e=>{const id=idOf(e);if(!id)return;if(e.target.type==='range'){if(P.zones[id]){P.zones[id].r=e.target.value/100;paint(id)}}else if(e.target.dataset.k==='txt')P.txt[id]=e.target.value;else if(e.target.dataset.k==='hint'){P.edit=P.edit||{};P.edit[id]={...(P.edit[id]||{}),hint:e.target.value.slice(0,400)}}else (P.music[id]=P.music[id]||{})[e.target.dataset.k]=e.target.value;LS.set('prep',P)});
+  d.addEventListener('input',e=>{const id=idOf(e);if(!id)return;if(e.target.type==='range'){if(P.zones[id]){P.zones[id].r=e.target.value/100;paint(id)}}else if(e.target.dataset.k==='txt')P.txt[id]=e.target.value;else if(e.target.dataset.k==='hint'){P.edit=P.edit||{};P.edit[id]={...(P.edit[id]||{}),hint:e.target.value.slice(0,400)}}LS.set('prep',P)});
   d.addEventListener('dragover',e=>e.preventDefault());d.addEventListener('drop',e=>{e.preventDefault();const id=idOf(e);if(id&&e.dataTransfer.files[0])take(id,e.dataTransfer.files[0])});
   const onP=e=>{const f=[...(e.clipboardData?.files||[])].find(f=>/^image\//.test(f.type));if(f&&act){e.preventDefault();take(act,f)}else if(f)toast('Klik først på det felt, billedet skal ind i')};addEventListener('paste',onP)}
 
@@ -533,12 +560,12 @@ function screenApp(){
   const ans=q=>q.k==='mc'?`<ul>${q.o.map((o,i)=>`<li class="${i===q.a?'y':''}">${'ABCD'[i]}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='order'?`<ul>${q.o.map((o,i)=>`<li>${i+1}. ${esc(o)}</li>`).join('')}</ul>`:q.k==='liste'?`<ul>${q.acc.map((l,i)=>`<li>${i+1}. ${esc(l[0])}</li>`).join('')}</ul>`:`<p class="y">${esc(right(q))||'Ikke udfyldt endnu'}</p>`;
   const kind={mc:'Multiple choice',num:'Tal, tættest på vinder',text:'Fritekst',order:'Rækkefølge',liste:'Top-liste, 1 point pr. rigtigt'};
   d.innerHTML=`<div class="in"><header><h1>Gennemgå spørgsmål</h1><button data-x="close">Luk</button></header>${faner('rev')}<p>Her er hele quizzen med svar. Tryk på “Se på skærmen” for at se et spørgsmål, som gæsterne ser det. Fjern fluebenet, hvis et spørgsmål skal ud.</p><nav class="mini">${ROUNDS.map((R,i)=>`<button class="l" data-x="to" data-r="${i}">${i+1}. ${esc(R.t)}</button>`).join('')}</nav>
-  ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${ri===2?'<p style="margin-top:8px"><button data-x="dbl">Se 2x-fyrværkeriet</button></p>':''}${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${qs(ri).map((q0,n)=>{const q=full(q0),miss=mangel(q0,R);return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img||R.music?(q.lab||'Billede af '+((q.acc[0]||[])[0]||'…')):q.q||'Uden tekst')}</h3><small>${kind[q.k]} · ${q.s} sekunder${miss?' · '+miss:''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button>${R.music?'':`<button class="l" data-x="ret">Ret</button>`}</article>`}).join('')}</div></section>`).join('')}</div>`;
+  ${ROUNDS.map((R,ri)=>`<section id="rv${ri}"><h2>${ri+1}. ${esc(R.t)}</h2>${ri===2?'<p style="margin-top:8px"><button data-x="dbl">Se 2x-fyrværkeriet</button></p>':''}${R.gold?'<p style="margin-top:8px"><button data-x="gold">Se raketten</button></p>':''}<div class="ql">${qs(ri).map((q0,n)=>{const q=full(q0),miss=mangel(q0,R);return `<article class="${P.off[q.id]?'off':''}" data-id="${q.id}" data-r="${ri}"><label class="on"><input type="checkbox" id="on-${q.id}" ${P.off[q.id]?'':'checked'}> Med</label><div><h3>${n+1}. ${esc(R.img?'Billede af '+((q.acc[0]||[])[0]||'…'):q.q||'Uden tekst')}</h3><small>${R.battle?'Kategori: '+esc(kat(q))+' · ':''}${kind[q.k]} · ${q.s} sekunder${miss?' · '+miss:''}</small>${R.img?'':ans(q)}${q.f?`<p>${esc(q.f)}</p>`:''}</div><button class="l" data-x="see" ${miss||P.off[q.id]?'disabled':''}>Se på skærmen</button><button class="l" data-x="ret">Ret</button></article>`}).join('')}</div></section>`).join('')}</div>`;
   document.body.append(d);if(at)$('#rv'+at.r,d)?.scrollIntoView();
   const close=()=>{d.remove();prepOpen=false;lastKey='';sync()};
   const pv=(ph,r,i)=>{d.remove();visPv(ph,r,i,null)};
   d.addEventListener('change',e=>{const a=e.target.closest('article');if(!a)return;e.target.checked?delete P.off[a.dataset.id]:P.off[a.dataset.id]=1;LS.set('prep',P);a.classList.toggle('off',!e.target.checked);const b=$('[data-x=see]',a);b.disabled=!e.target.checked||/mangler/.test($('small',a).textContent)});
-  d.addEventListener('click',e=>{const x=e.target.dataset.x,a=e.target.closest('article');snd.on();if(x==='close')close();else if(x==='to')$('#rv'+e.target.dataset.r,d).scrollIntoView({behavior:'smooth'});else if(x==='dbl')dobbelt('Sådan ser det ud, når nogen rammer plet');else if(x==='ret'){close();edit(+a.dataset.r,a.dataset.id)}else if(x==='gold')pv('intro',3,0);else if(x==='see'){const r=+a.dataset.r;pv('q',r,list(r).findIndex(q=>q.id===a.dataset.id))}})}
+  d.addEventListener('click',e=>{const x=e.target.dataset.x,a=e.target.closest('article');snd.on();if(x==='close')close();else if(x==='to')$('#rv'+e.target.dataset.r,d).scrollIntoView({behavior:'smooth'});else if(x==='dbl')dobbelt('Sådan ser det ud, når nogen rammer plet');else if(x==='ret'){close();edit(+a.dataset.r,a.dataset.id)}else if(x==='gold')pv('intro',3,0);else if(x==='see'){const r=+a.dataset.r;pv(ROUNDS[r].battle?'bet':'q',r,list(r).findIndex(q=>q.id===a.dataset.id))}})}
 
  /* --- ret spørgsmål: gemmer hver ændring med det samme i denne browser --- */
  function edit(r0=0,open){endPv();prepOpen=true;['edit','nye','ord','off'].forEach(k=>P[k]=P[k]||{});let r=r0;
@@ -557,11 +584,10 @@ function screenApp(){
     :q.k==='liste'?`<label>Listen. Én linje pr. svar. Skriv andre godkendte ord med komma efter.<textarea data-f="lis" rows="10">${esc(q.acc.map(l=>l.join(', ')).join('\n'))}</textarea></label>`
     :inp('acc','Rigtigt svar. Skriv flere godkendte stavemåder med komma imellem.',P.txt[q.id]||(q.acc[0]||[]).join(', '));
    return `<div class="f">${im?'':`<div class="to"><label>Type<select data-f="k">${[['mc','Multiple choice'],['num','Tal, tættest på vinder'],['text','Fritekst'],['order','Rækkefølge'],['liste','Top-liste, 1 point pr. rigtigt']].map(([k,t])=>`<option value="${k}" ${q.k===k?'selected':''}>${t}</option>`).join('')}</select></label>`}<label>Sekunder til at svare<input type="number" data-f="s" min="5" max="300" value="${q.s}"></label>${im?'':'</div>'}
-    <label>Spørgsmål<textarea data-f="q" rows="2">${esc(q.q)}</textarea></label>${svar}<label>Hints, ét på hver linje (kan være tom). Du viser dem ét ad gangen fra din telefon.<textarea data-f="hint" rows="2">${esc(q.hint||'')}</textarea></label><label>Tekst, der vises sammen med svaret (kan være tom)<textarea data-f="f" rows="2">${esc(full(q).f||'')}</textarea></label>
+    ${ROUNDS[r].battle?inp('cat','Kategori. Den ser gæsterne, før de satser.',q.cat||''):''}<label>Spørgsmål<textarea data-f="q" rows="2">${esc(q.q)}</textarea></label>${svar}<label>Hints, ét på hver linje (kan være tom). Du viser dem ét ad gangen fra din telefon.<textarea data-f="hint" rows="2">${esc(q.hint||'')}</textarea></label><label>Tekst, der vises sammen med svaret (kan være tom)<textarea data-f="f" rows="2">${esc(full(q).f||'')}</textarea></label>
     <label class="on"><input type="checkbox" data-f="on" ${P.off[q.id]?'':'checked'}> Med i quizzen</label>
     <div class="mini"><button data-x="see">Se på skærmen</button><button class="l" data-x="op">Flyt op</button><button class="l" data-x="ned">Flyt ned</button>${im?'<button class="l" data-tab="prep">Skift billede</button>':''}${q.ny?'<button class="l" data-x="slet">Slet spørgsmålet</button>':'<button class="l" data-x="org">Gendan det oprindelige</button>'}</div></div>`};
   const draw=(op)=>{const R=ROUNDS[r];$('#rr',d).innerHTML=ROUNDS.map((x,i)=>`<button class="${i===r?'':'l'}" data-x="r" data-r="${i}" ${i===r?'aria-current="true"':''}>${i+1}. ${esc(x.t)}</button>`).join('');
-   if(R.music){L.innerHTML='<p>Sange retter du under fanen Billeder og sange.</p><p style="margin-top:12px"><button data-tab="prep">Gå til sangene</button></p>';return}
    L.innerHTML=qs(r).map((q,n)=>`<details data-id="${q.id}" ${q.id===op?'open':''}><summary><span>${esc(tit(q,n))}</span><small>${esc(stat(q))}</small></summary>${krop(q)}</details>`).join('')+`<p style="margin-top:14px"><button data-x="ny">Tilføj nyt spørgsmål i runde ${r+1}</button></p>`;
    if(op)$(`[data-id="${op}"]`,L)?.scrollIntoView({block:'start'})};
   const head=c=>{const q=find(c.dataset.id),n=qs(r).findIndex(x=>x.id===q.id);$('summary span',c).textContent=tit(q,n);$('summary small',c).textContent=stat(q)};
@@ -580,7 +606,7 @@ function screenApp(){
    else if(x==='ny'){const q={id:'n'+uid(8),ny:1,k:ROUNDS[r].img?'text':'mc',s:ROUNDS[r].img?45:30,q:ROUNDS[r].img?'Hvem er sløret?':'',o:['','','',''],a:0,acc:[[]],f:''};(P.nye[r]=P.nye[r]||[]).push(q);gem();draw(q.id);$(`[data-id="${q.id}"] ${ROUNDS[r].img?'[data-f=acc]':'textarea'}`,L).focus()}
    else if(x==='op'||x==='ned'){const a=qs(r).map(q=>q.id),i=a.indexOf(id),j=i+(x==='op'?-1:1);if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];P.ord[r]=a;gem();draw(id)}
    else if(x==='slet'||x==='org'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tryk igen for at bekræfte';return}if(x==='slet'){P.nye[r]=P.nye[r].filter(q=>q.id!==id);putImg(id,null);delete haveImg[id]}delete P.edit[id];delete P.txt[id];delete P.off[id];gem();draw(x==='org'?id:null)}
-   else if(x==='see'){const i=list(r).findIndex(q=>q.id===id);if(i<0){const m=mangel(find(id),ROUNDS[r]);toast(P.off[id]?'Spørgsmålet er slået fra. Sæt flueben ved Med i quizzen først.':'Kan ikke vises endnu: '+m+'.');return}d.remove();visPv('q',r,i,{r,id})}
+   else if(x==='see'){const i=list(r).findIndex(q=>q.id===id);if(i<0){const m=mangel(find(id),ROUNDS[r]);toast(P.off[id]?'Spørgsmålet er slået fra. Sæt flueben ved Med i quizzen først.':'Kan ikke vises endnu: '+m+'.');return}d.remove();visPv(ROUNDS[r].battle?'bet':'q',r,i,{r,id})}
    else if(x==='hent'){const f=$('input[type=file]',d);f.value='';f.click()}
    else if(x==='gem'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({type:'nytaarsquiz',prep:P})],{type:'application/json'}));a.download='nytaarsquiz-mine-spoergsmaal.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}});
   draw(open)}
@@ -595,6 +621,7 @@ function screenApp(){
  net.on('cmd',c=>{const L=c.l||[];if(!seen){seen=new Set(L.filter(x=>Date.now()-x.t>6000).map(x=>x.id))}L.forEach(x=>{if(!seen.has(x.id)){seen.add(x.id);cmd(x)}})});
  let rp=0;net.onPlayers((p,d)=>{if(d&&d.ep!==G.ep&&net.kind==='mq'&&Date.now()-rp>400){rp=Date.now();sync()}if(!d||d.ep!==G.ep||(G.ban||[]).includes(p))return;let ch=false;const n=String(d.name||'').slice(0,18).trim();if(!n)return;
   if(G.players[p]!==n){G.players[p]=n;ch=true}
+  const bq=ROUNDS[G.r].battle&&(G.phase==='bet'||(G.phase==='q'&&Date.now()-betAt<1500))?cur():null;if(bq){const v=(d.a||{})['s-'+bq.id];G.bet=G.bet||{};const B=G.bet[bq.id]=G.bet[bq.id]||{};if(Number.isInteger(v)&&v>=0&&v<=loft(bq)[p]&&B[p]!==v){B[p]=v;ch=true}}
   const q=cur();if(q&&(G.phase==='q'||(G.phase==='lock'&&Date.now()-lockAt<1500))){const v=(d.a||{})[q.id];const A=G.ans[q.id]=G.ans[q.id]||{};if(v!=null&&JSON.stringify(v)!==JSON.stringify(A[p])){if(q.k==='num'?typeof v==='number'&&isFinite(v):q.k==='mc'?Number.isInteger(v)&&v>=0&&v<q.o.length:q.k==='order'?Array.isArray(v)&&v.length===q.o.length:q.k==='liste'?Array.isArray(v)&&v.length<=q.acc.length&&v.every(x=>typeof x==='string'):typeof v==='string'){A[p]=q.k==='text'?v.slice(0,120):q.k==='liste'?v.map(x=>x.slice(0,50)):v;ch=true}}}
   if(ch){save();sync()}});
  net.onup=()=>net.set&&sync();
@@ -647,7 +674,7 @@ function Himmel(tv){const d=document.createElement('div');d.id='bg';d.setAttribu
  d.innerHTML=`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%" fill="#fff8ea">${st}</svg><canvas></canvas>${tv?$('#skyline').innerHTML+SERP('v')+SERP('h'):''}${STAD}`;document.body.prepend(d);
  const o=document.createElement('canvas');o.id='over';o.setAttribute('aria-hidden','true');document.body.append(o);if(tv)kamp($('.st canvas',d));else $('.st canvas',d).remove();
  const bag=Fyr($('#bg>canvas')),over=Fyr(o);
- return {over,vis(ph,r){const q=['q','lock','reveal'].includes(ph),g=r===3&&!['lobby','final'].includes(ph),rate={lobby:1.3,intro:2.4,q:1.15,lock:1.4,reveal:1.2,score:2.2,final:4}[ph]||1;d.className=(q?'q':ph==='lobby'?'':'mid')+(ph==='score'?' stil':'')+(g?' guld':'');over.stop();
+ return {over,vis(ph,r){const q=['bet','q','lock','reveal'].includes(ph),g=r===3&&!['lobby','final'].includes(ph),rate={lobby:1.3,intro:2.4,q:1.15,lock:1.4,reveal:1.2,score:2.2,final:4}[ph]||1;d.className=(q?'q':ph==='lobby'?'':'mid')+(ph==='score'?' stil':'')+(g?' guld':'');over.stop();
   bag.set({rate:tv?rate*(g?1.25:1):q?0:rate*.4,styrke:tv?(q?.85:1.15):.9,col:ph==='lobby'||ph==='final'?ALLE:FARVE[r]||ALLE,top:.05,bund:g?.32:q?.42:.45,fra:g?.46:1})},
   svar(sel,r){const e=[...document.querySelectorAll(sel)];if(e.length)over.fra_(e,FARVE[r]||ALLE)}}}
 
@@ -726,9 +753,10 @@ function hostApp(){awake();let H=null,log=[],got=false,busy='';
  app.innerHTML='<div class="ph"><div class="mid"><h1>Vært</h1><p id="wait">Venter på storskærmen. Åbn quizzen på computeren, og vælg Storskærm.</p></div></div>';
  const nxt=v=>{const h=Math.round(H.max/2);return v===0?(h>0&&h<H.max?h:H.max):v<H.max?H.max:H.num&&v<2*H.max?2*H.max:0};
  const draw=()=>{document.body.dataset.r=H.phase==='lobby'||H.phase==='final'?'':H.r;const op=[...document.querySelectorAll('details[open]')].map(d=>d.id),y=scrollY;
-  const grade=H.sheet?`<div class="sheet">${H.sheet.map(s=>`<div class="row"><div><strong>${esc(s.n)}</strong><small>${s.v!==''?esc(s.v):'Intet svar endnu'}</small></div>${H.li?`<div class="adj"><button data-c="pts" data-p="${esc(s.p)}" data-v="${Math.max(0,s.s-1)}" aria-label="Et point mindre til ${esc(s.n)}">−</button><b style="align-self:center;min-width:2.2em;text-align:center">${s.s} p</b><button data-c="pts" data-p="${esc(s.p)}" data-v="${s.s+1}" aria-label="Et point mere til ${esc(s.n)}">+</button></div></div>`:`<button class="${s.s?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${nxt(s.s)}" aria-label="Point til ${esc(s.n)}, nu ${s.s}">${s.s} p</button></div>`}`).join('')||'<p>Ingen deltagere endnu.</p>'}</div>${H.phase==='q'?'':'<p style="margin:0;font-size:15px">Ret pointene her, hvis et svar burde tælle anderledes.</p>'}`:'';
+  const grade=H.sheet?`<div class="sheet">${H.sheet.map(s=>`<div class="row"><div><strong>${esc(s.n)}</strong><small>${H.bt?`Satser ${H.bt.s[s.p]} · `:''}${s.v!==''?esc(s.v):'Intet svar endnu'}</small></div>${H.bt?(H.phase==='q'&&s.v===''?'</div>':`<button class="${s.s>0?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${s.s>0?-H.bt.t[s.p]:H.bt.s[s.p]}" aria-label="${esc(s.n)}: skift mellem vundet og tabt">${s.s>0?'+'+s.s:s.s<0?'−'+-s.s:0} p</button></div>`):H.li?`<div class="adj"><button data-c="pts" data-p="${esc(s.p)}" data-v="${Math.max(0,s.s-1)}" aria-label="Et point mindre til ${esc(s.n)}">−</button><b style="align-self:center;min-width:2.2em;text-align:center">${s.s} p</b><button data-c="pts" data-p="${esc(s.p)}" data-v="${s.s+1}" aria-label="Et point mere til ${esc(s.n)}">+</button></div></div>`:`<button class="${s.s?'f':''}" data-c="pts" data-p="${esc(s.p)}" data-v="${nxt(s.s)}" aria-label="Point til ${esc(s.n)}, nu ${s.s}">${s.s} p</button></div>`}`).join('')||'<p>Ingen deltagere endnu.</p>'}</div>${H.phase==='q'?'':`<p style="margin:0;font-size:15px">${H.bt?'Tryk på pointene for at skifte mellem vundet og tabt.':'Ret pointene her, hvis et svar burde tælle anderledes.'}</p>`}`:'';
   app.innerHTML=`<div class="ph"><header><span>${H.phase==='lobby'||H.phase==='final'?'Nytårsquiz':`Runde ${H.r+1}: ${esc(H.title)}`}</span><span id="hs">${esc(H.pos||'')}</span></header>
-  ${H.q?`<div class="hq"><p>${esc(H.q)}</p><p class="a">${esc(H.ans)}</p>${H.fact?`<p>${esc(H.fact)}</p>`:''}</div>`:`<h1>${H.phase==='lobby'?'Klar til start':H.phase==='score'?'Stillingen vises':H.phase==='final'?'Quizzen er slut':esc(H.title)}</h1>`}
+  ${H.q?`<div class="hq"><p>${esc(H.q)}</p><p class="a">${esc(H.ans)}</p>${H.fact?`<p>${esc(H.fact)}</p>`:''}</div>`:H.bets?'':`<h1>${H.phase==='lobby'?'Klar til start':H.phase==='score'?'Stillingen vises':H.phase==='final'?'Quizzen er slut':esc(H.title)}</h1>`}
+  ${H.bets?`<div class="hq"><p>Kategori</p><p class="a">${esc(H.kat)}</p></div><div class="sheet">${H.bets.map(x=>`<div class="row"><div><strong>${esc(x.n)}</strong><small>${x.v!=null?'Satser '+x.v+' point':'Har ikke satset endnu'}</small></div></div>`).join('')}</div><p style="margin:0;font-size:15px">Dem, der ikke når at satse, satser 0 point.</p>`:''}
   ${H.warn?`<p><b>${esc(H.warn)}</b></p>`:''}${grade}
   ${H.hint?`<div class="hq"><p><b>Hint ${H.hint.v} af ${H.hint.l.length} vist</b></p>${H.hint.l.map((x,i)=>`<p ${i<H.hint.v?'':'style="opacity:.65"'}>${i<H.hint.v?'✓ ':''}${esc(x)}</p>`).join('')}${H.hint.v<H.hint.l.length?`<button class="main" data-c="hint">${H.hint.v?'Vis næste hint':'Vis hint'}</button>`:''}</div>`:''}
   <div class="mini">${H.phase==='q'?'<button data-c="time">+15 sekunder</button>':''}${H.phase==='intro'&&H.gold?'<button data-c="replay">Affyr raketten igen</button>':''}</div>
@@ -756,17 +784,22 @@ function playerApp(){awake();const him=Himmel(false);let pend=null,S=null,me=LS.
  const put=(v,msg)=>{D.a=D.a||{};D.a[S.q.id]=v;LS.set('ans',D);send();const s=$('#sent');if(s)s.textContent=msg||'Svaret er sendt. Du kan rette, til der lukkes.'};
  function draw(){if(!me){if(!$('#jf'))join();return}if(!S){key='';return page(`<div class="mid"><h1>Hej ${esc(me.name)}</h1><p>Venter på storskærmen …</p></div>`)}
   document.body.dataset.r=S.phase==='lobby'||S.phase==='final'?'':S.r;
-  const k=[S.ep,S.phase,S.r,S.i,S.phase==='reveal'||S.phase==='score'||S.phase==='final'?JSON.stringify([S.pts,S.tot]):''].join();const hv=()=>{const e=$('#hint'),L=(S.q&&S.q.hint)||[];if(e&&e.childElementCount!==L.length)e.innerHTML=L.map(x=>`<p><b>Hint</b> ${esc(x)}</p>`).join('')};if(k===key){const h=$('.ph header');if(h)h.outerHTML=head();hv();return}key=k;him.vis(S.phase,S.r);
+  const k=[S.ep,S.phase,S.r,S.i,S.phase==='reveal'||S.phase==='score'||S.phase==='final'?JSON.stringify([S.pts,S.tot]):S.bet?(S.bet.max[me.id]||5):''].join();const hv=()=>{const e=$('#hint'),L=(S.q&&S.q.hint)||[];if(e&&e.childElementCount!==L.length)e.innerHTML=L.map(x=>`<p><b>Hint</b> ${esc(x)}</p>`).join('')};if(k===key){const h=$('.ph header');if(h)h.outerHTML=head();hv();return}key=k;him.vis(S.phase,S.r);
   const a=(D.a||{})[S.q&&S.q.id];
   if(S.phase==='lobby')return page(head()+`<div class="mid"><h1>Du er med</h1><p>Læg telefonen frem, og hold øje med skærmen.</p><button id="nn">Ret navn</button></div>`),$('#nn').onclick=join;
   if(S.phase==='intro')return page(head()+`<div class="mid"><h1>${S.r===3?'Kig op på skærmen':esc(S.title)}</h1><p>${S.r===3?'Nu sker der noget.':'Runde '+(S.r+1)+' af 5 er på vej.'}</p></div>`);
+  if(S.phase==='bet'){const id=S.bet.id,m=S.bet.max[me.id]||5,g=(D.a||{})['s-'+id];let v=Math.min(m,g??0),rort=false;
+   page(head()+`<p style="margin:0">Kategori</p><h2>${esc(S.bet.cat)}</h2><div class="satser"><button type="button" data-d="-1" aria-label="Et point mindre">−</button><output id="bv" for="br"></output><button type="button" data-d="1" aria-label="Et point mere">+</button></div><input type="range" id="br" min="0" max="${m}" value="${v}" aria-label="Din indsats"><div class="hurtig"><button type="button" data-v="0">0</button><button type="button" data-v="${Math.ceil(m/2)}">Halvdelen</button><button type="button" data-v="${m}">Alt: ${m}</button></div><button class="main go" id="bs"></button><p class="sent" id="sent" role="status"></p>`);
+   const vis=()=>{const n=(D.a||{})['s-'+id];$('#bv').textContent=v;$('#br').value=v;$('#bs').textContent=n===v?'Du har satset '+v:v===1?'Sats 1 point':'Sats '+v+' point';$('#sent').textContent=n!=null?(n===v?'Indsatsen er sendt. Du kan ændre den, til spørgsmålet kommer.':'Du har satset '+n+'. Tryk på Sats for at ændre det.'):'Rigtigt svar: du vinder indsatsen. Forkert eller intet svar: du mister den.'};
+   const saet=()=>{D.a=D.a||{};D.a['s-'+id]=v;rort=false;LS.set('ans',D);send()};const til=x=>{v=Math.max(0,Math.min(m,x));rort=true;vis()};
+   $('#br').oninput=e=>til(+e.target.value);document.querySelectorAll('.satser button').forEach(x=>x.onclick=()=>til(v+ +x.dataset.d));document.querySelectorAll('.hurtig button').forEach(x=>x.onclick=()=>til(+x.dataset.v));$('#bs').onclick=()=>{saet();vis()};pend=()=>{if(rort)saet()};return vis()}
   if(S.phase==='q'){const q=S.q;let b='';
    if(q.k==='mc')b=`<div class="po">${q.o.map((o,i)=>`<button data-i="${i}" class="${a===i?'sel':''}" aria-pressed="${a===i}"><b>${'ABCD'[i]}</b>${esc(o)}</button>`).join('')}</div>`;
    else if(q.k==='order'){order=Array.isArray(a)?a.map(x=>q.perm.indexOf(x)):[];b='<div class="po" id="ord"></div><button id="clr">Ryd rækkefølgen</button>'}
    else if(q.k==='liste')b=`<form id="lf" class="join2"><input type="text" id="lv" maxlength="50" autocomplete="off" autocorrect="off" enterkeyhint="send" aria-label="Skriv et bud" placeholder="Skriv ét bud"><button class="main">Tilføj</button></form><div id="ll" class="ll"></div>`;
    else if(q.k==='num')b=`<form id="af" style="display:grid;gap:12px"><div class="num">${q.neg?'<button type="button" id="pm" aria-label="Skift fortegn">+/−</button>':'<span></span>'}<input type="text" id="av" inputmode="decimal" autocomplete="off" aria-label="Dit tal" value="${a!=null?String(a).replace('.',','):''}"><span>${esc(q.u)}</span></div><button class="main go">Send svar</button></form>`;
    else b=`<form id="af" style="display:grid;gap:12px"><input type="text" id="av" maxlength="120" autocomplete="off" autocorrect="off" aria-label="Dit svar" placeholder="Skriv dit svar" value="${esc(a??'')}"><button class="main go">Send svar</button></form>`;
-   page(head()+`<h2>${esc(q.t)}</h2><div id="hint" class="hint"></div>${b}<p class="sent" id="sent" role="status">${a!=null?'Svaret er sendt. Du kan rette, til der lukkes.':''}</p>`);
+   page(head()+`${S.sats?`<p class="paa">Du har ${S.sats[me.id]||0} point på spil</p>`:''}<h2>${esc(q.t)}</h2><div id="hint" class="hint"></div>${b}<p class="sent" id="sent" role="status">${a!=null?'Svaret er sendt. Du kan rette, til der lukkes.':''}</p>`);
    hv();
    if(q.k==='mc')document.querySelectorAll('.po button').forEach(x=>x.onclick=()=>{document.querySelectorAll('.po button').forEach(y=>{y.classList.toggle('sel',y===x);y.setAttribute('aria-pressed',y===x)});put(+x.dataset.i)});
    if(q.k==='liste'){let L=Array.isArray(a)?[...a]:[];const dl=()=>{$('#ll').innerHTML=L.map((x,i)=>`<button type="button" data-i="${i}" aria-label="Fjern ${esc(x)}">${esc(x)}<i aria-hidden="true">×</i></button>`).join('');$('#lv').disabled=$('#lf button').disabled=L.length>=q.max;$('#sent').textContent=L.length>=q.max?`Alle ${q.max} bud er brugt. Tryk på et for at fjerne det.`:L.length?`${L.length} af ${q.max} bud er sendt. Tryk på et for at fjerne det.`:`Tilføj ét bud ad gangen, op til ${q.max}.`};
@@ -779,10 +812,10 @@ function playerApp(){awake();const him=Himmel(false);let pend=null,S=null,me=LS.
     if($('#pm'))$('#pm').onclick=()=>{av.value=/^[-−]/.test(av.value)?av.value.slice(1):'-'+av.value;av.oninput()}}
    return}
   if(S.phase==='lock')return page(head()+`<div class="mid"><h1>Der er lukket</h1><p>${a!=null?'Dit svar er inde.':'Du nåede ikke at svare denne gang.'}</p></div>`);
-  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0,dx=(S.hit||[]).includes(me.id),kk=S.ep+S.q.id;if(dx&&me.dbl!==kk){me.dbl=kk;setTimeout(()=>dobbelt('Du ramte plet!'),dx?1200:0)}if(p)setTimeout(()=>him.svar('.pts',S.r),60);return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${dx?'2x! Du ramte helt plet':S.li&&p&&p<S.max?p+(p===1?' rigtigt':' rigtige'):p>=(S.max||1)?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>${S.li?'Hele listen':'Rigtigt svar'}: <b>${esc(S.ans)}</b></p></div>`)}
+  if(S.phase==='reveal'){const p=(S.pts||{})[me.id]||0,dx=(S.hit||[]).includes(me.id),kk=S.ep+S.q.id;if(dx&&me.dbl!==kk){me.dbl=kk;setTimeout(()=>dobbelt('Du ramte plet!'),dx?1200:0)}if(p>0)setTimeout(()=>him.svar('.pts',S.r),60);if(S.sats)return page(head()+`<div class="mid"><div class="pts">${p>0?'+'+p:p<0?'−'+-p:'0'}</div><h2>${p>0?'Du vandt din indsats!':p<0?'Du tabte din indsats':S.sats[me.id]?'Forkert, men du havde ingen point at miste':'Du satsede ikke noget'}</h2><p>Rigtigt svar: <b>${esc(S.ans)}</b></p></div>`);return page(head()+`<div class="mid"><div class="pts">${p?'+'+p:'0'}</div><h2>${dx?'2x! Du ramte helt plet':S.li&&p&&p<S.max?p+(p===1?' rigtigt':' rigtige'):p>=(S.max||1)?'Lige i skabet!':p?'Godt på vej':'Ikke denne gang'}</h2><p>${S.li?'Hele listen':'Rigtigt svar'}: <b>${esc(S.ans)}</b></p></div>`)}
   const L=Object.values(S.tot||{}),mine=(S.tot||{})[me.id]||0,pl=1+L.filter(x=>x>mine).length;
   page(head()+`<div class="mid"><div class="pts">${pl}.</div><h2>${S.phase==='final'?(pl===1?'Du vandt! Godt nytår!':'Tak for kampen. Godt nytår!'):'plads lige nu'}</h2><p>${fmt(mine)} point</p></div>`)}
- net.on('state',s=>{if(pend&&S&&S.phase==='q'&&s.phase==='lock'&&s.ep===S.ep)pend();if(s.phase!=='q')pend=null;const nu=!S||S.ep!==s.ep;S=s;if(nu){const o=LS.get('ans',{});D=o.ep===s.ep?o:{ep:s.ep,a:{}};key='';send()}
+ net.on('state',s=>{if(S&&s.phase!==S.phase){if(pend&&s.ep===S.ep&&((S.phase==='q'&&s.phase==='lock')||(S.phase==='bet'&&s.phase==='q')))pend();pend=null}const nu=!S||S.ep!==s.ep;S=s;if(nu){const o=LS.get('ans',{});D=o.ep===s.ep?o:{ep:s.ep,a:{}};key='';send()}
   if(me&&!(me.id in s.names)&&s.phase!=='lobby'&&!late){late=true;send();setTimeout(()=>late=false,3000)}draw()});
  net.onup=send;draw()}
 
