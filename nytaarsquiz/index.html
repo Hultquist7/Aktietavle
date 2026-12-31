@@ -661,7 +661,7 @@ function stadion(){let n=null,g=null,dead=false;hentKor().then(k=>{if(dead)retur
 
 /* ---------- 2x: fyrværkeri når nogen rammer plet (storskærm og telefon) ---------- */
 function dobbelt(txt){const o=document.createElement('div');o.className='dbl';o.setAttribute('role','status');o.innerHTML='<canvas></canvas><p><b>2x</b><span></span></p>';o.querySelector('span').textContent=txt;document.body.append(o);
- const cv=o.firstChild,c=cv.getContext('2d'),D=Math.min(2,devicePixelRatio||1),W=cv.width=o.clientWidth*D,H=cv.height=o.clientHeight*D,small=Math.min(W,H);let on=true,ps=[],nx=0,t0=0;const LIFE=6200;
+ const cv=o.firstChild,c=cv.getContext('2d'),D=Math.min(2,devicePixelRatio||1),W=cv.width=Math.round(o.clientWidth*D),H=cv.height=Math.round(o.clientHeight*D),small=Math.min(W,H);let on=true,ps=[],nx=0,t0=0;const LIFE=6200;
  const end=()=>{on=false;clearTimeout(kill);o.remove()},kill=setTimeout(end,LIFE);o.onclick=end;
  snd.noise(1.8,0,2600,70,.7);[659,784,988,1319].forEach((f,i)=>snd.tone(f,.7,.15+i*.1));
  if(matchMedia('(prefers-reduced-motion:reduce)').matches){o.classList.add('still');return end}
@@ -674,7 +674,7 @@ function dobbelt(txt){const o=document.createElement('div');o.className='dbl';o.
 
 /* ---------- raketsekvensen ---------- */
 function rocket(bg,cv,sky){
- const b=bg.getContext('2d'),c=cv.getContext('2d'),D=Math.min(1.5,devicePixelRatio||1);let W,H,on=true;const rs=()=>{W=bg.width=cv.width=cv.clientWidth*D;H=bg.height=cv.height=cv.clientHeight*D};rs();
+ const b=bg.getContext('2d'),c=cv.getContext('2d'),D=Math.min(1.5,devicePixelRatio||1);let W,H,on=true;const rs=()=>{W=bg.width=cv.width=Math.round(cv.clientWidth*D);H=bg.height=cv.height=Math.round(cv.clientHeight*D)};rs();
  const stars=Array.from({length:240},()=>[Math.random(),Math.random(),Math.random()*1.6+.4,.3+Math.random()*.7]);
  const clouds=Array.from({length:9},(_,i)=>[Math.random(),-.25-i*.3-Math.random()*.2,.16+Math.random()*.18]);
  const gn=['255,255,255','255,205,105'].map(k=>{const g=document.createElement('canvas');g.width=g.height=32;const x=g.getContext('2d'),q=x.createRadialGradient(16,16,0,16,16,16);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.22,`rgba(${k},.95)`);q.addColorStop(.5,`rgba(${k},.28)`);q.addColorStop(1,`rgba(${k},0)`);x.fillStyle=q;x.fillRect(0,0,32,32);return g});
